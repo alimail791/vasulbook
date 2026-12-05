@@ -84,7 +84,7 @@ ${areas.length ? `<p class="areas">📍 Now in: ${areas.map((a) => escH(a.name))
 <div class="adm"><div><b>🙌 Become a ${escH(cfg.BRAND)} zone admin</b><p>Bring shops in your 2–5 km area online and earn commission every month. Free to join.</p></div><a class="b or" href="${waBot('ADMIN')}">Apply on WhatsApp</a></div>
 <div class="help">📞 Help &amp; enquiries: <a href="tel:+91${HELP_PHONE}">${HELP_PHONE.replace(/(\d{5})(\d{5})/, '$1 $2')}</a> · <a href="${waHelp('Hi')}">WhatsApp us</a></div></div></div>
 
-<footer><div class="w">${escH(cfg.BRAND)} · Local shops on WhatsApp · <a href="/shops">All shops</a> · <a href="/near">Shops by area</a> · <a href="/add">Add your shop</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/delete-data">Delete your data</a> · info@vasulbook.com</div></footer></body></html>`);
+<footer><div class="w">${escH(cfg.BRAND)} · Local shops on WhatsApp · <a href="/shops">All shops</a> · <a href="/near">Shops by area</a> · <a href="/add">Add your shop</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/delete-data">Delete your data</a> · info@vasulbook.com<br>${require('./sites')()}</div></footer></body></html>`);
 });
 app.get('/health', (_req, res) => res.json({ ok: true }));
 
