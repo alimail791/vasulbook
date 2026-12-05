@@ -162,7 +162,7 @@ async function activate(s, p = null) {
   const z = s.area_id ? await db.areas.get(s.area_id) : null;
   const bundle = await network.peer('/internal/bundle', { phone: s.owner_phone, name: s.name, lat: s.lat ?? (z && z.lat), lng: s.lng ?? (z && z.lng), admin_phone: z && z.admin_phone, days: 30 });
   const n = await itemCount(s.id);
-  await notify(s.owner_phone, `🎉 Payment of ${rs(cfg.SETUP_FEE)} received.\n*${s.name} is now LIVE* — customers can order from you on WhatsApp.\n\nBilling: ${cfg.COMM * 100}% of monthly sales, sent at the start of every month.${bundle && bundle.ok ? '\n\n🎁 Bonus: *1 month of EDeal Premium free* — post your offers for people within 5 km. EDeal will message you.' : ''}${n ? '' : '\n\n👉 Add your items to start getting orders.'}`,
+  await notify(s.owner_phone, `🎉 Payment of ${rs(cfg.SETUP_FEE)} received.\n*${s.name} is now LIVE* — customers can order from you on WhatsApp.\n\nBilling: ${cfg.COMM * 100}% of monthly sales, billed on the 1st of every month. Pay within ${cfg.BILL_DUE_DAYS} days to keep your shop live for the next month.${bundle && bundle.ok ? '\n\n🎁 Bonus: *1 month of EDeal Premium free* — post your offers for people within 5 km. EDeal will message you.' : ''}${n ? '' : '\n\n👉 Add your items to start getting orders.'}`,
     [['➕ Add items', 'additem'], ['Menu', 'menu']]);
   await notifyShopAdmins(s, `💰 Setup fee ${rs(cfg.SETUP_FEE)} received from *${s.name}*. Shop is now live.`, [['🏪 Manage shops', 'list']]);
   require('./grow').shopLive(s).catch(() => {});
@@ -170,6 +170,10 @@ async function activate(s, p = null) {
 }
 
 // Monthly 2% bill for a finished month (default: last month). A shop is billed once per month.
+// The bill is due within BILL_DUE_DAYS days; a shop that hasn't paid by then is paused until it pays.
+const NEXT_MONTH_NAME = (mk) => { const [y, m] = mk.split('-').map(Number); return MONTH_NAME(m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, '0')}`); };
+const dueDate = (p) => new Date(new Date(p.created_at || Date.now()).getTime() + cfg.BILL_DUE_DAYS * 864e5)
+  .toLocaleDateString('en-IN', { day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' });
 async function sendBills(mk = PREV_MONTH_KEY()) {
   const live = (await db.shops.all()).filter((s) => s.paid);
   let sent = 0;
@@ -178,23 +182,58 @@ async function sendBills(mk = PREV_MONTH_KEY()) {
     const ms = await db.shops.salesIn(s.id, mk), amt = Math.round(ms * cfg.COMM * 100) / 100;
     if (amt <= 0) continue;
     const p = await pay.createLink({ kind: 'bill', ref: s.id, month: mk, amount: amt, description: `${cfg.BRAND} ${MONTH_NAME(mk)} service fee – ${s.name}`, phone: s.owner_phone, name: s.name });
-    await notify(s.owner_phone, `🧾 *${cfg.BRAND} — ${MONTH_NAME(mk)} bill*\nYour sales: ${rs(ms)}\nService fee (${cfg.COMM * 100}%): *${rs(amt)}*\n\n${pay.payText(p)}`);
+    await notify(s.owner_phone, `🧾 *${cfg.BRAND} — ${MONTH_NAME(mk)} bill*\nYour sales: ${rs(ms)}\nService fee (${cfg.COMM * 100}%): *${rs(amt)}*\n\n📅 Please pay by *${dueDate(p)}* to keep your shop live in ${NEXT_MONTH_NAME(mk)}.\n\n${pay.payText(p)}`,
+      [['💳 Pay bill', 'paybill'], ['Menu', 'menu']]);
     sent++;
   }
   return sent;
 }
-// Reminder for bills still unpaid
-async function remindBills(mk = PREV_MONTH_KEY()) {
-  const ps = await db.all(`select p.*, s.name, s.owner_phone from payments p join shops s on s.id=p.ref where p.kind='bill' and p.month=$1 and p.status='created'`, [mk]);
-  for (const p of ps) await notify(p.owner_phone, `⏰ *Reminder:* your ${cfg.BRAND} ${MONTH_NAME(mk)} bill of *${rs(p.amount)}* is still unpaid.\n\n${pay.payText(p)}`);
-  return ps.length;
+// A shop's bills still waiting for payment (one row per month; the newest link for that month)
+const unpaidBills = (shopId) => db.all(`select distinct on (p.month) p.* from payments p where p.kind='bill' and p.ref=$1 and p.status='created'
+  and not exists (select 1 from payments x where x.kind='bill' and x.ref=p.ref and x.month=p.month and x.status='paid') order by p.month, p.id desc`, [shopId]);
+// Reminder for bills still unpaid. last = the final reminder on the due day.
+async function remindBills(mk = PREV_MONTH_KEY(), last = false) {
+  const ps = await db.all(`select p.*, s.name, s.owner_phone from payments p join shops s on s.id=p.ref where p.kind='bill' and p.month=$1 and p.status='created'
+    and not exists (select 1 from payments x where x.kind='bill' and x.ref=p.ref and x.month=p.month and x.status='paid')`, [mk]);
+  const seen = new Set();
+  for (const p of ps) {
+    if (seen.has(p.ref)) continue; seen.add(p.ref);
+    await notify(p.owner_phone, `⏰ *${last ? 'Last day' : 'Reminder'}:* your ${cfg.BRAND} ${MONTH_NAME(mk)} bill of *${rs(p.amount)}* is still unpaid.\n${last ? `Pay today to keep *${p.name}* live — unpaid shops are paused from tomorrow until the bill is paid.` : `Please pay by *${dueDate(p)}* to keep your shop live.`}\n\n${pay.payText(p)}`,
+      [['💳 Pay bill', 'paybill'], ['Menu', 'menu']]);
+  }
+  return seen.size;
+}
+// Daily: pause live shops whose bill is past the due date. Each shop is paused at most once per bill month,
+// so if the main admin turns a shop back on by hand, it stays on.
+async function holdUnpaid() {
+  const rows = await db.all(`select distinct on (s.id) s.*, p.month bill_month, p.amount bill_amount from payments p join shops s on s.id=p.ref
+    where p.kind='bill' and p.status='created' and p.created_at < now() - ($1::int * interval '1 day') and s.paid and s.active
+    and not exists (select 1 from payments x where x.kind='bill' and x.ref=p.ref and x.month=p.month and x.status='paid')
+    order by s.id, p.month`, [cfg.BILL_DUE_DAYS]);
+  let n = 0;
+  for (const r of rows) {
+    if (!(await db.one(`insert into kv(key,value) values($1,'1') on conflict(key) do nothing returning key`, [`hold:${r.id}:${r.bill_month}`]))) continue;
+    const s = await db.shops.set(r.id, { active: false, bill_hold: r.bill_month });
+    await notify(s.owner_phone, `⏸ *${s.name} is paused* — your ${MONTH_NAME(r.bill_month)} bill of *${rs(r.bill_amount)}* was not paid by the due date.\nCustomers can't order from you until it's paid. Your shop goes live again automatically as soon as payment is received.`,
+      [['💳 Pay bill', 'paybill'], ['Menu', 'menu']]);
+    await notifyShopAdmins(s, `⏸ *${s.name}* paused — ${MONTH_NAME(r.bill_month)} bill ${rs(r.bill_amount)} unpaid after ${cfg.BILL_DUE_DAYS} days. It goes live again by itself when paid.`);
+    n++;
+  }
+  return n;
 }
 // A bill payment came in (Razorpay, or confirmed by the main admin)
 async function billPaid(p) {
-  const s = await db.shops.get(p.ref);
+  let s = await db.shops.get(p.ref);
+  // other payment links for the same month are no longer needed
+  await db.q(`update payments set status='cancelled' where kind='bill' and ref=$1 and month=$2 and id<>$3 and status='created'`, [s.id, p.month, p.id]);
   await earn(p, s);
-  await notify(s.owner_phone, `✅ Payment of ${rs(p.amount)} received. Thank you!`);
-  await notifyAdmins(`💰 ${s.name} paid the ${p.month ? MONTH_NAME(p.month) : ''} bill: ${rs(p.amount)}`);
+  let back = false;
+  if (s.bill_hold && !(await unpaidBills(s.id)).length) {
+    back = !s.active;
+    s = await db.shops.set(s.id, { active: back ? true : s.active, bill_hold: null });
+  }
+  await notify(s.owner_phone, `✅ Payment of ${rs(p.amount)} received. Thank you!${back ? `\n\n🟢 *${s.name} is LIVE again* — customers can order from you.` : ''}`);
+  await notifyAdmins(`💰 ${s.name} paid the ${p.month ? MONTH_NAME(p.month) : ''} bill: ${rs(p.amount)}${back ? ' — shop is live again' : ''}`);
 }
 // Main admin confirms a payment made outside Razorpay (direct UPI)
 async function confirmPayment(id) {
@@ -490,9 +529,11 @@ async function ownerMenu(c, s) {
   c.sess.state = null;
   const b = [['➕ Add items', 'additem'], ['📦 Stock & prices', 'stock'], ['🧾 Orders', 'orders'], ['💰 Sales & invoices', 'sales'], ['⚙️ Settings', 'settings']];
   if (!s.paid) b.unshift(['💳 Pay setup fee', 'paysetup']);
+  const held = s.paid && !s.active && s.bill_hold;
+  if (held || (s.paid && (await unpaidBills(s.id)).length)) b.unshift(['💳 Pay bill', 'paybill']);
   if (c.ownShops.length > 1) b.push(['🔁 Switch shop', 'switch']);
   b.push(['🌐 Language', 'lang']);
-  return c.reply(`🏪 *${s.name}* — shop panel\n${!s.paid ? '⏳ Not live yet — setup fee pending' : s.active ? '🟢 Live for customers' : '⏸ Paused by admin'}\n\nQuick commands:\n_Name | Category | Price | Stock_ → add item\n_price Sugar 1kg 50_ → change price\n_stock Sugar 1kg 40_ → set stock`, b);
+  return c.reply(`🏪 *${s.name}* — shop panel\n${!s.paid ? '⏳ Not live yet — setup fee pending' : s.active ? '🟢 Live for customers' : held ? '⏸ Paused — monthly bill unpaid. Pay to go live again.' : '⏸ Paused by admin'}\n\nQuick commands:\n_Name | Category | Price | Stock_ → add item\n_price Sugar 1kg 50_ → change price\n_stock Sugar 1kg 40_ → set stock`, b);
 }
 
 async function addItems(c, s, v) {
@@ -551,6 +592,12 @@ async function owner(c, v, btn) {
     if (s.paid) return c.reply('✅ Setup fee already received. Your shop is live.', [['Menu', 'menu']]);
     const p = await pay.createLink({ kind: 'setup', ref: s.id, amount: cfg.SETUP_FEE, description: `${cfg.BRAND} setup fee – ${s.name}`, phone: s.owner_phone, name: s.name });
     return c.reply(`*Setup fee: ${rs(cfg.SETUP_FEE)}* (one-time)\n\n${pay.payText(p)}\n\nYour shop goes live as soon as payment is confirmed.`, [['Menu', 'menu']]);
+  }
+  if (v === 'paybill') {
+    const bills = await unpaidBills(s.id);
+    if (!bills.length) return c.reply('✅ No bills due. Thank you!', [['Menu', 'menu']]);
+    const parts = bills.map((p) => `🧾 *${MONTH_NAME(p.month)}: ${rs(p.amount)}*\n${pay.payText(p)}`);
+    return c.reply(`${parts.join('\n\n')}${s.bill_hold && !s.active ? '\n\nYour shop goes live again as soon as payment is received.' : ''}`, [['Menu', 'menu']]);
   }
   if (v === 'additem') {
     S.state = 'additem';
@@ -923,4 +970,4 @@ async function handle(from, name, v, btn) {
   }
 }
 
-module.exports = { decideApp, newApplication, sendPosters, earn, billPaid, confirmPayment, refundPayment, remindBills, earningsText, PREV_MONTH_KEY, MONTH_NAME, langOf, setLang, createOrder, orderPlaced, webLink, nearbyShops, handle, activate, notify, notifyAdmins, notifyShopAdmins, rs, setStatus, ownerWelcome, mkCode, newAreaAdminWelcome, sendBills, areaMoney, out };
+module.exports = { decideApp, newApplication, sendPosters, earn, billPaid, confirmPayment, refundPayment, remindBills, holdUnpaid, unpaidBills, earningsText, PREV_MONTH_KEY, MONTH_NAME, langOf, setLang, createOrder, orderPlaced, webLink, nearbyShops, handle, activate, notify, notifyAdmins, notifyShopAdmins, rs, setStatus, ownerWelcome, mkCode, newAreaAdminWelcome, sendBills, areaMoney, out };
