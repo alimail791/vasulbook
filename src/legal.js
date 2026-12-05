@@ -196,6 +196,9 @@ function page(key) {
 </div></main>
 <footer class="l-foot"><div class="l-wrap">
   <nav class="lg-links" aria-label="Policies">${links}</nav>
+  <nav class="lg-links" aria-label="Our websites"><span class="muted">Our websites:</span>
+      ${require("./sites").footerLinks()}
+  </nav>
   <p class="small muted l-copy">© ${new Date().getFullYear()} ${esc(b.name)}. All rights reserved.</p>
 </div></footer>
 </body>
