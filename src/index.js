@@ -59,7 +59,7 @@ section{padding:30px 0 6px}h2{font-size:26px;margin:0 0 4px;font-weight:800}.sub
 .areas{font-size:14px;color:#4b5f52}footer{padding:22px 0 30px;font-size:14px;color:#4b5f52}footer a{color:#166534}
 @media(max-width:720px){.hero .w{grid-template-columns:1fr}.hero img{width:130px}.hero h1{font-size:30px}.steps{grid-template-columns:1fr}.ben{grid-template-columns:1fr 1fr}.tiles{grid-template-columns:repeat(2,1fr)}}`;
   res.send(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${escH(cfg.BRAND)} – Order from local shops on WhatsApp</title><link rel="icon" href="/emart-icon.png"><meta property="og:image" content="/emart-whatsapp-dp.png">
+<title>${escH(cfg.BRAND)} – Order from local shops on WhatsApp</title><link rel="icon" href="/emart-icon.png"><link rel="canonical" href="${escH(cfg.PUBLIC_URL || 'https://emart.vasulbook.com')}/"><meta name="description" content="Order groceries, vegetables, milk and more from local shops near you on WhatsApp – store pickup or home delivery.">${process.env.GOOGLE_SITE_VERIFICATION ? `<meta name="google-site-verification" content="${escH(process.env.GOOGLE_SITE_VERIFICATION)}">` : ''}<meta property="og:image" content="/emart-whatsapp-dp.png">
 <meta name="description" content="Groceries, vegetables, dairy and more from shops near you. Order on WhatsApp, pickup or home delivery, pay by UPI or cash.">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&family=Noto+Sans+Tamil:wght@600&display=swap" rel="stylesheet"><style>${css}</style></head><body>
 <div class="hero"><div class="w"><img src="/emart-logo.png" alt="${escH(cfg.BRAND)} – Local shops on WhatsApp">
@@ -84,7 +84,7 @@ ${areas.length ? `<p class="areas">📍 Now in: ${areas.map((a) => escH(a.name))
 <div class="adm"><div><b>🙌 Become a ${escH(cfg.BRAND)} zone admin</b><p>Bring shops in your 2–5 km area online and earn commission every month. Free to join.</p></div><a class="b or" href="${waBot('ADMIN')}">Apply on WhatsApp</a></div>
 <div class="help">📞 Help &amp; enquiries: <a href="tel:+91${HELP_PHONE}">${HELP_PHONE.replace(/(\d{5})(\d{5})/, '$1 $2')}</a> · <a href="${waHelp('Hi')}">WhatsApp us</a></div></div></div>
 
-<footer><div class="w">${escH(cfg.BRAND)} · Local shops on WhatsApp · <a href="/shops">All shops</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/delete-data">Delete your data</a> · info@vasulbook.com</div></footer></body></html>`);
+<footer><div class="w">${escH(cfg.BRAND)} · Local shops on WhatsApp · <a href="/shops">All shops</a> · <a href="/near">Shops by area</a> · <a href="/add">Add your shop</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/delete-data">Delete your data</a> · info@vasulbook.com</div></footer></body></html>`);
 });
 app.get('/health', (_req, res) => res.json({ ok: true }));
 
@@ -166,6 +166,7 @@ app.get('/inv/:token.pdf', async (req, res) => {
 });
 
 // --- website shop: browse shops, cart and order in the browser
+app.use('/', require('./grow').router); // SEO pages, /add sign-up, sitemap, robots, llms.txt
 app.use('/', require('./web'));
 
 // --- web admin panel (WhatsApp OTP login)
@@ -307,6 +308,8 @@ async function start() {
   await db.init();
   setInterval(() => billingJob().catch((e) => console.error('billing job', e)), 30 * 60e3);
   setTimeout(() => billingJob().catch((e) => console.error('billing job', e)), 60e3);
+  // Razorpay links are checked every 5 minutes, so shops go live even without the webhook
+  setInterval(() => require('./grow').checkPayments().catch((e) => console.error('payment check', e)), 5 * 60e3);
   waDiagnose().then((d) => console.log('WA check:', JSON.stringify(d))).catch((e) => console.error('WA check failed', e.message));
   return app.listen(cfg.PORT, () => console.log(`${cfg.BRAND} listening on ${cfg.PORT} · admins ${cfg.ADMINS.join(',')}`));
 }

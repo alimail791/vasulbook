@@ -301,6 +301,24 @@ i18n.add([
   ['Pay at the shop.', 'கடையில் பணம் செலுத்தவும்.', 'दुकान पर भुगतान करें।'],
   ['Your invoice and order updates are on WhatsApp.', 'உங்கள் பில்லும் ஆர்டர் தகவல்களும் WhatsApp-இல்.', 'आपका बिल और ऑर्डर अपडेट WhatsApp पर हैं।'],
   ['Order more', 'மேலும் ஆர்டர்', 'और ऑर्डर करें'],
+  // ---------------- growth: web sign-up and area pages
+  ['🎉 *{b}* is added to {e}!', '🎉 *{b}* {e}-இல் சேர்க்கப்பட்டது!', '🎉 *{b}* {e} पर जुड़ गया!'],
+  ['1️⃣ Pay the one-time setup fee of *{f}* – your shop goes live automatically.', '1️⃣ ஒருமுறை அமைப்புக் கட்டணம் *{f}* செலுத்துங்கள் – உங்கள் கடை தானாக நேரலைக்கு வரும்.', '1️⃣ एक बार की सेटअप फ़ीस *{f}* भरें – आपकी दुकान अपने-आप लाइव हो जाएगी।'],
+  ['2️⃣ Add your items here: _Name | Category | Price | Stock_', '2️⃣ உங்கள் பொருட்களை இங்கே சேருங்கள்: _பெயர் | வகை | விலை | இருப்பு_', '2️⃣ अपने आइटम यहाँ जोड़ें: _नाम | कैटेगरी | दाम | स्टॉक_'],
+  ['3️⃣ Set your UPI ID: _upi yourname@okaxis_', '3️⃣ உங்கள் UPI ID அமைக்கவும்: _upi yourname@okaxis_', '3️⃣ अपनी UPI ID सेट करें: _upi yourname@okaxis_'],
+  ['After that you pay only *{p}% of your monthly sales*.', 'அதன் பிறகு *மாத விற்பனையில் {p}%* மட்டும் செலுத்தினால் போதும்.', 'इसके बाद सिर्फ़ *महीने की बिक्री का {p}%* देना है।'],
+  ['👋 *{b}* is already on {e} with this number.', '👋 *{b}* இந்த எண்ணுடன் ஏற்கனவே {e}-இல் உள்ளது.', '👋 *{b}* इस नंबर से पहले से {e} पर है।'],
+  ['⚠️ That sign-up code is not valid any more. Please fill the form again on our website.', '⚠️ அந்தக் குறியீடு இனி செல்லாது. எங்கள் இணையதளத்தில் படிவத்தை மீண்டும் நிரப்புங்கள்.', '⚠️ यह कोड अब मान्य नहीं है। वेबसाइट पर फ़ॉर्म फिर से भरें।'],
+  ['🏪 Add your shop', '🏪 உங்கள் கடையைச் சேருங்கள்', '🏪 अपनी दुकान जोड़ें'], ['Add your shop', 'உங்கள் கடையைச் சேருங்கள்', 'अपनी दुकान जोड़ें'],
+  ['Shops by area', 'பகுதி வாரியான கடைகள்', 'इलाके की दुकानें'], ['shops', 'கடைகள்', 'दुकानें'], ['Shops', 'கடைகள்', 'दुकानें'],
+  ['💬 Order on WhatsApp', '💬 WhatsApp-இல் ஆர்டர் செய்யுங்கள்', '💬 WhatsApp पर ऑर्डर करें'], ['Be the first shop here.', 'இங்கே முதல் கடையாக இருங்கள்.', 'यहाँ पहली दुकान बनें।'],
+  ['Questions', 'கேள்விகள்', 'सवाल'], ['Other areas', 'மற்ற பகுதிகள்', 'दूसरे इलाके'], ['in', 'இல்', 'में'],
+  ['Shop name', 'கடையின் பெயர்', 'दुकान का नाम'], ['Shop type', 'கடை வகை', 'दुकान का प्रकार'], ['Street / landmark', 'தெரு / அடையாளம்', 'गली / लैंडमार्क'],
+  ['I want home delivery for my customers', 'என் வாடிக்கையாளர்களுக்கு ஹோம் டெலிவரி வேண்டும்', 'मुझे अपने ग्राहकों के लिए होम डिलीवरी चाहिए'],
+  ['Use my location (at the shop)', 'என் இருப்பிடம் (கடையில் இருந்து)', 'मेरी लोकेशन (दुकान पर)'], ['…or pick your area', '…அல்லது உங்கள் பகுதியைத் தேர்ந்தெடுங்கள்', '…या अपना इलाका चुनें'],
+  ['Continue on WhatsApp →', 'WhatsApp-இல் தொடருங்கள் →', 'WhatsApp पर आगे बढ़ें →'], ['Almost done!', 'கிட்டத்தட்ட முடிந்தது!', 'बस हो गया!'], ['Send on WhatsApp', 'WhatsApp-இல் அனுப்புங்கள்', 'WhatsApp पर भेजें'], ['Code', 'குறியீடு', 'कोड'],
+  ['Tap the button and press Send in WhatsApp to finish adding your shop.', 'பட்டனைத் தொட்டு WhatsApp-இல் Send அழுத்தி உங்கள் கடையைச் சேர்த்து முடியுங்கள்.', 'बटन दबाएँ और WhatsApp में Send करके दुकान जोड़ना पूरा करें।'],
+  ['The last step happens on WhatsApp, so we know the number is yours. Your shop goes live as soon as the setup fee is paid – automatically.', 'கடைசி படி WhatsApp-இல் – எண் உங்களுடையது என்று உறுதி செய்ய. அமைப்புக் கட்டணம் செலுத்தியதும் உங்கள் கடை தானாக நேரலைக்கு வரும்.', 'आख़िरी कदम WhatsApp पर होता है, ताकि पता रहे कि नंबर आपका है। सेटअप फ़ीस भरते ही दुकान अपने-आप लाइव।'],
 ]);
 
 module.exports = i18n;

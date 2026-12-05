@@ -165,6 +165,7 @@ async function activate(s, p = null) {
   await notify(s.owner_phone, `🎉 Payment of ${rs(cfg.SETUP_FEE)} received.\n*${s.name} is now LIVE* — customers can order from you on WhatsApp.\n\nBilling: ${cfg.COMM * 100}% of monthly sales, sent at the start of every month.${bundle && bundle.ok ? '\n\n🎁 Bonus: *1 month of EDeal Premium free* — post your offers for people within 5 km. EDeal will message you.' : ''}${n ? '' : '\n\n👉 Add your items to start getting orders.'}`,
     [['➕ Add items', 'additem'], ['Menu', 'menu']]);
   await notifyShopAdmins(s, `💰 Setup fee ${rs(cfg.SETUP_FEE)} received from *${s.name}*. Shop is now live.`, [['🏪 Manage shops', 'list']]);
+  require('./grow').shopLive(s).catch(() => {});
   return true;
 }
 
@@ -850,6 +851,9 @@ async function handle(from, name, v, btn) {
   sess.data = sess.data || {};
   const c = { from, name, sess, reply: (t, b) => out(from, t, b || []) };
   try {
+    // Shop sign-up finished from the website form: "join ABC123" (WhatsApp proves the number)
+    const jm = !btn && String(v).trim().match(/^join\s+([A-Za-z0-9]{6})$/);
+    if (jm) return await require('./grow').joinFromWeb(from, name, jm[1]);
     if (btn && /^pg:\d+$/.test(v)) {
       const mrow = await db.one('select * from menus where phone=$1', [from]);
       if (mrow) return await sendPage(from, mrow.text, mrow.items, +v.slice(3));

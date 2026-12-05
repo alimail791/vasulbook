@@ -54,6 +54,7 @@ async function init() {
   await require('./catalog').init();
   await q('alter table payments add column if not exists area_id int');
   await require('./network').init();
+  await q(`create table if not exists joins(code text primary key, data jsonb not null, ip text, used_by text, used_at timestamptz, created_at timestamptz default now());`);
 }
 
 // ---- domain helpers

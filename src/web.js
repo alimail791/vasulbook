@@ -12,14 +12,15 @@ const i18n = require('./strings');
 
 const r = express.Router();
 // Language: ?lang=ta sets it (remembered in a cookie); the WhatsApp link carries the customer's language
-r.use((req, res, next) => {
+function langMw(req, res, next) {
   let L = String(req.query.lang || '');
   if (i18n.LANGS[L]) res.append('Set-Cookie', `lang=${L}; Path=/; SameSite=Lax; Max-Age=${365 * 86400}`);
   else L = (req.headers.cookie || '').match(/(?:^|;\s*)lang=(\w+)/)?.[1] || 'en';
   if (!i18n.LANGS[L]) L = 'en';
   req.lang = L; req.t = (x) => i18n.tr(L, x);
   next();
-});
+}
+r.use(langMw);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const rs = (n) => '₹' + Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 });
 const botNo = () => { const d = String(process.env.BOT_PHONE || '').replace(/\D/g, ''); return d.length === 10 ? '91' + d : d; };
@@ -50,13 +51,13 @@ textarea{width:100%;font:inherit;padding:8px;border:1px solid #cfd8d2;border-rad
 .btn{display:inline-block;text-decoration:none;font-weight:700;padding:11px 18px;border-radius:22px;background:#25d366;color:#fff}.err{color:#b42318;font-size:14px;margin-top:6px}
 footer{text-align:center;color:#5b6b60;font-size:13px;padding:20px}`;
 
-function layout(req, title, body, chips = '') {
+function layout(req, title, body, chips = '', { canonical = '', alternates = [], noindex = false, desc = '', ld = null } = {}) {
   const t = req.t, L = req.lang;
   const sw = Object.entries(i18n.LANGS).map(([k, n]) => k === L ? `<b>${n}</b>` : `<a href="?${esc(new URLSearchParams({ ...req.query, lang: k }).toString())}" style="color:#fff">${n}</a>`).join(' · ');
   return `<!DOCTYPE html><html lang="${L}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
-<link rel="icon" href="/emart-icon.png"><meta property="og:image" content="${cfg.PUBLIC_URL}/emart-logo.png"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="Order from shops near you – pickup or home delivery"><style>${CSS}</style></head><body>
+<link rel="icon" href="/emart-icon.png"><meta property="og:image" content="${cfg.PUBLIC_URL}/emart-logo.png"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc || 'Order from shops near you – pickup or home delivery')}"><meta name="description" content="${esc(desc || 'Order from local shops near you on WhatsApp – pickup or home delivery.')}">${canonical ? `<link rel="canonical" href="${esc(canonical)}">` : ''}${alternates.map(([l, u]) => `<link rel="alternate" hreflang="${l}" href="${esc(u)}">`).join('')}${noindex ? '<meta name="robots" content="noindex,follow">' : ''}${process.env.GOOGLE_SITE_VERIFICATION ? `<meta name="google-site-verification" content="${esc(process.env.GOOGLE_SITE_VERIFICATION)}">` : ''}${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>` : ''}<style>${CSS}</style></head><body>
 <header><div class="top"><a href="/shops" style="text-decoration:none;display:flex;gap:8px;align-items:center"><img src="/emart-icon.png" alt="" style="height:32px;border-radius:8px"><b>${esc(cfg.BRAND)}</b></a><a class="wa" href="${waLink('Hi')}">💬 WhatsApp</a></div><div style="max-width:900px;margin:6px auto 0;font-size:12.5px">🌐 ${sw}</div>${chips ? `<div class="bar">${chips}</div>` : ''}</header>
-<main>${body}</main><footer>${esc(cfg.BRAND)} · ${t('order from local shops')} · <a href="/privacy">${t('Privacy')}</a> · <a href="/terms">${t('Terms')}</a></footer></body></html>`;
+<main>${body}</main><footer>${esc(cfg.BRAND)} · ${t('order from local shops')} · <a href="/near">${t('Shops by area')}</a> · <a href="/add">${t('Add your shop')}</a> · <a href="/privacy">${t('Privacy')}</a> · <a href="/terms">${t('Terms')}</a></footer></body></html>`;
 }
 
 // ---------- personal link from WhatsApp
@@ -154,7 +155,7 @@ async function place(){const err=document.getElementById('err');err.textContent=
   cart={};save();if(j.wa){location=j.wa;return}location=j.done}catch(e){err.textContent=T['Network problem. Please try again.'];b.disabled=false}}
 draw();
 </script>`;
-  res.send(layout(req, `${s.name} – ${cfg.BRAND}`, body, chips));
+  res.send(layout(req, `${s.name}${s.area ? ' – ' + s.area : ''} | order online on ${cfg.BRAND}`, body, chips, require('./grow').shopSeo(s, its, stype)));
 });
 
 // ---------- place an order from the website
@@ -199,4 +200,5 @@ ${upi ? `<p><a class="btn" href="${esc(upi)}">${t(`💳 Pay ${rs(o.total)} by UP
 <p class="mt">${t('Your invoice and order updates are on WhatsApp.')}</p><p><a href="/inv/${o.token}.pdf">${t('📄 Invoice')}</a> · <a href="/s/${s.id}">${t('Order more')}</a></p></div>`));
 });
 
+r.langMw = langMw; r.layout = layout; r.esc = esc; r.waLink = waLink; r.typeIcon = typeIcon; r.rs = rs;
 module.exports = r;
