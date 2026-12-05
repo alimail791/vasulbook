@@ -89,6 +89,7 @@ async function tick() {
   try {
     await expireAds();
     await planJobs();
+    await require('./grow').autopilotSweep();
     if (hourIST() >= 10) await networkJobs();
     if (hourIST() === cfg.DIGEST_HOUR) {
       const row = await db.one(`select value from settings where key='digest_date'`);

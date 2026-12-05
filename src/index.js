@@ -18,7 +18,7 @@ app.get('/health', (_req, res) => res.json({ ok: true }));
 app.use(async (_req, _res, next) => { try { await bot.ensureCats(); } catch (e) { console.error('cats', e.message); } next(); });
 
 const page = (title, body, extraCss = '') => `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(title)}</title><link rel="icon" href="/edeal-icon.png"><meta property="og:image" content="/edeal-whatsapp-dp.png">
+<title>${esc(title)}</title><link rel="icon" href="/edeal-icon.png">${process.env.GOOGLE_SITE_VERIFICATION ? `<meta name="google-site-verification" content="${esc(process.env.GOOGLE_SITE_VERIFICATION)}">` : ''}<meta property="og:image" content="/edeal-whatsapp-dp.png">
 <style>body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;max-width:760px;margin:0 auto;padding:20px;line-height:1.6;color:#14231a}h1{font-size:24px}h2{font-size:18px;margin-top:24px}
 .btn{display:inline-block;background:#00a884;color:#fff;text-decoration:none;padding:12px 20px;border-radius:24px;font-weight:600}.muted{color:#5b6b60;font-size:14px}
 table{border-collapse:collapse;width:100%}td,th{padding:8px;border-bottom:1px solid #e5ece7;text-align:left}${extraCss}</style></head><body>${body}</body></html>`;
@@ -96,7 +96,7 @@ ${areas.length ? `<p class="areas">📍 Now in: ${areas.map((a) => esc(a.name)).
 <div class="cta"><a class="b y" href="${waL('business')}">🏪 Post your ad free on WhatsApp</a><a class="b o" href="${waL('business')}">🏠 List your property</a></div>
 <div class="help">📞 Help &amp; enquiries: <a href="tel:+91${HELP_PHONE}">${HELP_PHONE.replace(/(\d{5})(\d{5})/, '$1 $2')}</a> · <a href="https://wa.me/91${HELP_PHONE}">WhatsApp us</a></div></div></div>
 
-<footer><div class="w">${esc(cfg.BRAND)} · Local offers on WhatsApp · <a href="/offers">All offers</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/delete-data">Delete your data</a> · info@vasulbook.com</div></footer>`, css));
+<footer><div class="w">${esc(cfg.BRAND)} · Local offers on WhatsApp · <a href="/offers">All offers</a> · <a href="/near">Offers by area</a> · <a href="/add">Add your business</a> · <a href="/why-edeal">Why EDeal</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/delete-data">Delete your data</a> · info@vasulbook.com</div></footer>`, css));
 });
 
 app.get('/privacy', (_req, res) => res.send(page('Privacy Policy', `<h1>${esc(cfg.BRAND)} – Privacy Policy</h1>
@@ -196,6 +196,7 @@ app.post('/razorpay/webhook', async (req, res) => {
 });
 
 // ---------- public offer pages
+app.use('/', require('./grow').router); // SEO pages, /add sign-up, sitemap, robots, llms.txt
 app.use('/', require('./web'));
 
 // ---------- web admin panel

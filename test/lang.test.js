@@ -1,5 +1,7 @@
 // Language test: a Tamil customer and a Hindi advertiser use EDeal end to end.
 // Prints any outgoing line that still looks English, so missing translations are easy to spot.
+process.env.AUTOPILOT = 'off';
+process.env.NODE_ENV = 'test';
 process.env.DATABASE_URL = process.env.DATABASE_URL || 'postgres://postgres@localhost:5433/edeal';
 process.env.PUBLIC_URL = 'https://edeal.test';
 process.env.ADMIN_PHONES = '9000000001';

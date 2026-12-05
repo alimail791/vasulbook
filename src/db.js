@@ -80,6 +80,8 @@ async function init() {
     }
   }
   await require('./network').init();
+  await q(`create table if not exists joins(code text primary key, data jsonb not null, ip text, used_by text, used_at timestamptz, created_at timestamptz default now());
+    create index if not exists joins_ref on joins((data->>'ref'));`);
 }
 
 // ---- plans (defaults from config, prices overridable in settings)

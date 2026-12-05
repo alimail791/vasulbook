@@ -385,6 +385,8 @@ async function submitAd(c) {
     [a.id, d.type, cat, d.sub || null, d.title, d.offer, d.details || null, d.media || null, new Date(d.valid), d.radius || p.km, !!p.featured, a.plan]);
   c.sess.data.d = null; c.sess.state = null;
   const full = await db.ads.get(ad.id), L = a.locality_id ? await db.localities.get(a.locality_id) : null;
+  // Autopilot: no zone admin here and the ad passes the checks -> live at once (the business gets the LIVE message)
+  if (await require('./grow').autopilotNew(full)) return null;
   for (const to of await approvers(a.locality_id)) {
     await notify(to, `🆕 *Ad waiting for approval*${L ? ' · ' + L.name : ''}\n\n${cardText(full)}\n\n📱 +${a.phone} · ${P[a.plan].name}`, [['✅ Approve', 'ap:' + ad.id], ['❌ Reject', 'rj:' + ad.id]], imgOf(full));
   }
@@ -695,7 +697,9 @@ async function approveAd(id, byPhone) {
   const a = await db.ads.get(id);
   if (!a || a.status !== 'pending') return null;
   await db.ads.set(id, { status: 'live', approved_at: new Date() });
-  await notify(a.adv_phone, `🎉 Your ad “*${a.title}*” is now *LIVE* for people within ${a.radius_km} km.${cfg.PUBLIC_URL ? `\n\n🔗 Share it on your WhatsApp status and groups to get more customers:\n${cfg.PUBLIC_URL}/ad/${a.id}` : ''}`, [['📊 My ads & leads', 'myads'], ['🏪 Business menu', 'menu']]);
+  const grow = require('./grow');
+  grow.adLive(a).catch(() => {});
+  await notify(a.adv_phone, `🎉 Your ad “*${a.title}*” is now *LIVE* for people within ${a.radius_km} km.${cfg.PUBLIC_URL ? `\n\n🔗 Share it on your WhatsApp status and groups to get more customers:\n${cfg.PUBLIC_URL}/ad/${a.id}\n\n🎁 Invite another business – you get ${process.env.REFERRAL_DAYS || 7} days free when they join:\n${grow.inviteLink({ id: a.adv_id })}` : ''}`, [['📊 My ads & leads', 'myads'], ['🏪 Business menu', 'menu']]);
   return a;
 }
 const REASONS = { unclear: 'Offer is not clear', cat: 'Wrong category', content: 'Content not allowed', photo: 'Photo problem', other: 'Please contact the admin' };
@@ -921,6 +925,9 @@ async function handle(from, name, v, btn) {
       const row = await db.one('select * from menus where phone=$1', [from]);
       if (row) return await sendPage(from, row.text, row.items, +m[1]);
     }
+    // Sign-up finished from the website form: "join ABC123" (the number is verified by WhatsApp itself)
+    const jm = !btn && v.trim().match(/^join\s+([A-Za-z0-9]{6})$/);
+    if (jm) return await require('./grow').joinFromWeb(c, jm[1]);
     let low = v.trim().toLowerCase();
     // ---- language
     let m2;

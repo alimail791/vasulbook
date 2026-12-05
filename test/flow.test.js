@@ -7,6 +7,8 @@ process.env.ADMIN_UPI = 'edeal@okaxis';
 process.env.ADMIN_KEY = 'testkey';
 process.env.BOT_PHONE = '9003264537';
 process.env.PEER_KEY = 'peer-secret';
+process.env.AUTOPILOT = 'off'; // manual approval flow is tested here; autopilot has its own test
+process.env.NODE_ENV = 'test';
 const assert = require('assert');
 const db = require('../src/db'); const wa = require('../src/wa'); const bot = require('../src/bot'); const jobs = require('../src/jobs');
 const ADMIN = '919000000001', AREA = '919000000002', TUTOR = '919000000003', SHOP = '919000000004', CUST = '919000000005', OWNER = '919000000006';
