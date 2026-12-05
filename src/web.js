@@ -60,7 +60,7 @@ function layout(req, title, body, { og = {}, chips = '', canonical = '', alterna
 <style>${CSS}</style></head><body><header><div class="top"><a href="/offers" style="display:flex;align-items:center;gap:8px;text-decoration:none"><img src="/edeal-icon.png" alt=""><b>${esc(cfg.BRAND)}</b></a>
 <a class="wa" href="${waLink('Hi')}">${t('💬 Open on WhatsApp')}</a></div><div style="max-width:1100px;margin:6px auto 0;font-size:12.5px;opacity:.95">🌐 ${sw}</div>${chips ? `<div class="bar">${chips}</div>` : ''}</header><main>${body}</main>
 <script>try{var on=document.querySelector('.chip.on');if(on)on.scrollIntoView({inline:'center',block:'nearest'})}catch(e){}</script>
-<footer>${t(`${cfg.BRAND} · local offers on WhatsApp`)} · <a href="/near">${t('Offers by area')}</a> · <a href="/why-edeal">${t('Why EDeal')}</a> · <a href="/">${t('About')}</a> · <a href="/privacy">${t('Privacy')}</a><br>${t('Own a shop, school or property?')} <a href="/add">${t('Advertise free for 15 days')}</a></footer></body></html>`;
+<footer>${t(`${cfg.BRAND} · local offers on WhatsApp`)} · <a href="/near">${t('Offers by area')}</a> · <a href="/why-edeal">${t('Why EDeal')}</a> · <a href="/">${t('About')}</a> · <a href="/privacy">${t('Privacy')}</a><br>${t('Own a shop, school or property?')} <a href="/add">${t('Advertise free for 15 days')}</a><br>${require('./sites')()}</footer></body></html>`;
 }
 
 function card(a, t = (x) => x) {
