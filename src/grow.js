@@ -76,6 +76,27 @@ async function autopilotSweep() {
   return n;
 }
 
+/* ---------------------------------------------------- payments confirm themselves */
+// Razorpay links are checked every few minutes, so plans start even if the webhook isn't set up.
+async function rzpGet(id) {
+  const r = await fetch('https://api.razorpay.com/v1/payment_links/' + encodeURIComponent(id), { headers: { Authorization: 'Basic ' + Buffer.from(cfg.RZP_KEY + ':' + cfg.RZP_SECRET).toString('base64') } });
+  return r.ok ? r.json() : null;
+}
+async function checkPayments(get = rzpGet) {
+  if (!(cfg.RZP_KEY && cfg.RZP_SECRET) && get === rzpGet) return 0;
+  const open = await db.all(`select * from payments where status='created' and link_id is not null and created_at > now() - interval '10 days' order by id limit 40`);
+  let n = 0;
+  for (const p of open) {
+    try {
+      const l = await get(p.link_id);
+      if (!l || l.status !== 'paid') continue;
+      const row = await db.one(`update payments set method='razorpay' where id=$1 and status<>'paid' returning *`, [p.id]);
+      if (row) { await bot.confirmPayment(row.id); n++; }
+    } catch (e) { console.error('rzp check', p.id, e.message); }
+  }
+  return n;
+}
+
 /* --------------------------------------------------------------- search pings */
 // IndexNow tells Bing, Yandex, Seznam (and the AI search tools that read Bing) about new pages at once.
 // Google reads /sitemap.xml instead (submit it once in Search Console).
@@ -384,4 +405,4 @@ ${[...bot.CATS, 'Events', ...bot.PROPS].join(', ')}
 });
 r.get('/:key.txt', (req, res, next) => (req.params.key === INDEXNOW_KEY() ? res.type('text/plain').send(INDEXNOW_KEY()) : next()));
 
-module.exports = { router: r, init, check, autopilotNew, autopilotSweep, joinFromWeb, rewardReferrer, adLive, ping, inviteLink, slug, INDEXNOW_KEY };
+module.exports = { router: r, init, check, checkPayments, autopilotNew, autopilotSweep, joinFromWeb, rewardReferrer, adLive, ping, inviteLink, slug, INDEXNOW_KEY };

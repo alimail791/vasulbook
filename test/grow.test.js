@@ -64,6 +64,11 @@ const ADMIN = '919000000001', ZADMIN = '919000000002', B1 = '919000000011', B2 =
   assert.equal((await db.ads.get(ad.id)).status, 'live'); assert.equal((await db.ads.get(held.id)).status, 'pending'); assert(all(ZADMIN).includes('autopilot approved')); ok('sweep approves after 2 h, never restricted ads');
   process.env.AUTOPILOT = 'off'; const ad4 = await mk(a2, 'Weekend offer', '10% off'); assert(!(await grow.autopilotNew(ad4))); delete process.env.AUTOPILOT; ok('AUTOPILOT=off turns it off');
 
+  // ---- Razorpay links confirm themselves (no webhook needed)
+  const pm = await db.one(`insert into payments(adv_id,plan,amount,method,link_id,status) values($1,'month',299,'razorpay','plink_T1','created') returning *`, [a2.id]);
+  assert.equal(await grow.checkPayments(async (id) => ({ id, status: id === 'plink_T1' ? 'paid' : 'created' })), 1);
+  assert.equal((await db.one('select status from payments where id=$1', [pm.id])).status, 'paid'); assert.equal((await db.advertisers.get(a2.id)).plan, 'month'); ok('paid Razorpay link activates the plan by itself');
+
   // ---- SEO pages
   r = await get('/near'); assert.equal(r.s, 200); assert(r.t.includes('/near/anna-nagar')); ok('/near hub');
   r = await get('/near/anna-nagar'); assert.equal(r.s, 200);
