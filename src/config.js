@@ -38,6 +38,8 @@ module.exports = {
   BRAND: process.env.BRAND || 'VasulBook Bazaar',
   SETUP_FEE: Number(process.env.SETUP_FEE || 2000),
   COMM: Number(process.env.COMMISSION_PCT || 2) / 100,
+  // Monthly bill: sent on the 1st, must be paid within BILL_DUE_DAYS days, else the shop is paused until it pays.
+  BILL_DUE_DAYS: Number(process.env.BILL_DUE_DAYS || 7),
   DEFAULT_DEL_FEE: Number(process.env.DEFAULT_DELIVERY_FEE || 25),
   // Area admin's share: 50% of setup fee + 1% of sales (out of the 2% commission)
   AREA_SETUP_SHARE: Number(process.env.AREA_SETUP_SHARE || 0.5),

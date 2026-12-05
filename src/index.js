@@ -98,7 +98,7 @@ app.get('/privacy', (_req, res) => res.send(page('Privacy Policy', `<h1>${cfg.BR
 <h2>Retention & deletion</h2><p>Order records are kept for accounting. To delete your data, send "delete my data" to our WhatsApp number or email info@vasulbook.com.</p>
 <h2>Contact</h2><p>info@vasulbook.com</p>`)));
 app.get('/terms', (_req, res) => res.send(page('Terms', `<h1>${cfg.BRAND} – Terms of Service</h1>
-<p>Shops listed on ${cfg.BRAND} are independent sellers responsible for their products, prices, stock and invoices. Customers pay the shop directly (UPI or cash). Shops pay a one-time setup fee of ₹${cfg.SETUP_FEE} and a service fee of ${cfg.COMM * 100}% of monthly sales. Home delivery, where offered, is provided by ${cfg.BRAND}. Contact: info@vasulbook.com</p>`)));
+<p>Shops listed on ${cfg.BRAND} are independent sellers responsible for their products, prices, stock and invoices. Customers pay the shop directly (UPI or cash). Shops pay a one-time setup fee of ₹${cfg.SETUP_FEE} and a service fee of ${cfg.COMM * 100}% of monthly sales, billed on the 1st and payable within ${cfg.BILL_DUE_DAYS} days; a shop with an unpaid bill is paused until it pays. Home delivery, where offered, is provided by ${cfg.BRAND}. Contact: info@vasulbook.com</p>`)));
 app.get('/delete-data', (_req, res) => res.send(page('Data deletion', `<h1>Delete your data</h1><p>Send "delete my data" to our WhatsApp number or email info@vasulbook.com with your phone number. We delete your data within 30 days, except records the law requires us to keep.</p>`)));
 
 // --- Meta webhook verification
@@ -252,7 +252,7 @@ app.get('/admin/wa-check', async (req, res) => {
   res.json(await waDiagnose());
 });
 
-// Monthly bills: last month's 2% bill goes out on the 1st (from 10 AM IST); reminders on the 5th and 10th.
+// Monthly bills: last month's 2% bill goes out on the 1st (from 10 AM IST), due within 7 days; unpaid shops are paused until they pay.
 // EMart 3-month target: at least 15 shops in the zone have paid the setup fee since the admin started
 const SHOP_TARGET = Number(process.env.NET_SHOP_TARGET || 15);
 async function zoneTarget(a) {
@@ -276,8 +276,12 @@ async function billingJob() {
   await once('gold:' + mk, () => network.goldCheck(bot.notify));
   // Daily: 3-month reviews and zones with no activity
   await once('review:' + new Date(Date.now() + 5.5 * 36e5).toISOString().slice(0, 10), async () => (await network.reviewZones(zoneTarget, bot.notify, bot.notifyAdmins)).length);
-  if (day >= 5) await once('remind5:' + mk, () => bot.remindBills(mk));
-  if (day >= 10) await once('remind10:' + mk, () => bot.remindBills(mk));
+  // Bill is due within BILL_DUE_DAYS (default 7): reminder on the 5th, last-day reminder on the due day,
+  // then shops still unpaid are paused until they pay (checked daily, so late-sent bills are covered too).
+  const due = cfg.BILL_DUE_DAYS;
+  if (day >= 5 && day < due) await once('remind5:' + mk, () => bot.remindBills(mk));
+  if (day === due) await once('remindDue:' + mk, () => bot.remindBills(mk, true));
+  await once('hold:' + new Date(Date.now() + 5.5 * 36e5).toISOString().slice(0, 10), () => bot.holdUnpaid());
 }
 app.get('/r/:code', (req, res) => res.redirect(`/?ref=${encodeURIComponent(req.params.code)}`));
 

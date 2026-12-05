@@ -53,6 +53,8 @@ async function init() {
   if (c.c === 0) await q("select setval('orders_id_seq', 1000, true)");
   await require('./catalog').init();
   await q('alter table payments add column if not exists area_id int');
+  // bill_hold = month key of the unpaid bill that paused the shop (null when not held for billing)
+  await q('alter table shops add column if not exists bill_hold text');
   await require('./network').init();
   await q(`create table if not exists joins(code text primary key, data jsonb not null, ip text, used_by text, used_at timestamptz, created_at timestamptz default now());`);
 }
