@@ -96,7 +96,7 @@ ${areas.length ? `<p class="areas">📍 Now in: ${areas.map((a) => esc(a.name)).
 <div class="cta"><a class="b y" href="${waL('business')}">🏪 Post your ad free on WhatsApp</a><a class="b o" href="${waL('business')}">🏠 List your property</a></div>
 <div class="help">📞 Help &amp; enquiries: <a href="tel:+91${HELP_PHONE}">${HELP_PHONE.replace(/(\d{5})(\d{5})/, '$1 $2')}</a> · <a href="https://wa.me/91${HELP_PHONE}">WhatsApp us</a></div></div></div>
 
-<footer><div class="w">${esc(cfg.BRAND)} · Local offers on WhatsApp · <a href="/offers">All offers</a> · <a href="/near">Offers by area</a> · <a href="/add">Add your business</a> · <a href="/why-edeal">Why EDeal</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/delete-data">Delete your data</a> · info@vasulbook.com</div></footer>`, css));
+<footer><div class="w">${esc(cfg.BRAND)} · Local offers on WhatsApp · <a href="/offers">All offers</a> · <a href="/near">Offers by area</a> · <a href="/add">Add your business</a> · <a href="/why-edeal">Why EDeal</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · <a href="/delete-data">Delete your data</a> · info@vasulbook.com<br>${require('./sites')()}</div></footer>`, css));
 });
 
 app.get('/privacy', (_req, res) => res.send(page('Privacy Policy', `<h1>${esc(cfg.BRAND)} – Privacy Policy</h1>
