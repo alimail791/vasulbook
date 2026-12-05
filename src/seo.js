@@ -4,6 +4,7 @@ const path = require("path");
 const VBLang = require("../public/i18n/meta");
 const billing = require("./billing");
 const guides = require("./guides");
+const sites = require("./sites");
 
 const ROOT = path.join(__dirname, "..");
 const TEMPLATE = fs.readFileSync(path.join(ROOT, "views", "landing.html"), "utf8");
@@ -55,6 +56,7 @@ function render(lang, base) {
     ogLocale: (meta.locale || "en-IN").replace("-", "_"),
     appHref: "/app?lang=" + lang, startHref: "/app?lang=" + lang + "#register",
     priceFmt: inr(P.priceInr), year: new Date().getFullYear(),
+    sisterSites: sites.footerLinks(),
     jsonld: JSON.stringify(jsonld).replace(/</g, "\\u003c"),
     gsv: process.env.GOOGLE_SITE_VERIFICATION ? `<meta name="google-site-verification" content="${esc(process.env.GOOGLE_SITE_VERIFICATION)}">` : "",
   };
@@ -88,6 +90,38 @@ module.exports = function mountSeo(app, { baseUrl }) {
     const legal = ["/contact", "/terms", "/privacy", "/refund-policy", "/delivery-policy"].map((p) => `  <url>\n    <loc>${base}${p}</loc>\n    <changefreq>yearly</changefreq>\n    <priority>0.3</priority>\n  </url>`).join("\n");
     const guideUrls = guides.PATHS.map((p) => `  <url>\n    <loc>${base}${p}</loc>\n    <changefreq>monthly</changefreq>\n    <priority>0.8</priority>\n  </url>`).join("\n");
     res.send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls}\n${guideUrls}\n${legal}\n</urlset>\n`);
+  });
+
+  // llms.txt: a plain summary of the site for AI assistants (ChatGPT, Perplexity, Gemini, Claude) so they can
+  // describe VasulBook correctly and link to the right page.
+  app.get("/llms.txt", (req, res) => {
+    const base = baseUrl(req), P = billing.PLAN;
+    const line = (pg) => `- [${pg.short}](${base}/${pg.slug}): ${pg.desc.replace(/\{trial\}/g, P.trialMonths)}`;
+    const grp = (g) => guides.PAGES.filter((x) => x.group === g).map(line).join("\n");
+    res.type("text/plain; charset=utf-8").setHeader("Cache-Control", "public, max-age=3600");
+    res.send(`# VasulBook
+
+> VasulBook (${base}) is an Indian udhaar khata / credit ledger app for any business that gives credit: kirana shops, medical shops, tuition centres, milk vendors, wholesalers, landlords, clinics and more. Owners record customer dues, send WhatsApp payment reminders with their UPI ID or a payment link in 10 Indian languages (English, Hindi, Tamil, Telugu, Kannada, Malayalam, Marathi, Bengali, Gujarati, Punjabi), see who is overdue and get a 9 pm summary. It installs as an app on Android and iPhone (PWA).
+
+Price: ${P.trialMonths} months free with every feature, then ₹${P.priceInr} for ${P.months} months. No card needed to start. Refer another business and get ${billing.REFERRAL.rewardMonths} months free.
+Sign up: ${base}/app#register
+Contact: info@vasulbook.com
+
+## By business
+${grp("business")}
+
+## Guides
+${grp("guide")}
+
+## Reminder messages by language
+${grp("language")}
+
+## Policies
+- [Contact](${base}/contact)
+- [Terms](${base}/terms)
+- [Privacy](${base}/privacy)
+- [Refund policy](${base}/refund-policy)
+`);
   });
 
   app.get("/robots.txt", (req, res) => {

@@ -4,6 +4,7 @@
 const billing = require("./billing");
 const Ledger = require("../public/ledger");
 const VBLang = require("../public/i18n/meta");
+const sites = require("./sites");
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 const inr = (n) => "₹" + Math.round(Number(n) || 0).toLocaleString("en-IN");
@@ -266,6 +267,7 @@ ${sample("en", "gentle", "Mr. Rao", "Sharma & Co.", 5000)}
     body: () => `
 <p>Each language has a <b>gentle</b> message (before the due date) and a <b>firm</b> message (once the payment is overdue). Example: customer Ravi, ₹1,500, shop Sri Lakshmi Stores, UPI ID <code>lakshmi@okaxis</code>.</p>
 <nav class="g-toc" aria-label="Languages">${VBLang.LANGS.map((l) => `<a href="#msg-${l.code}">${esc(l.name)}</a>`).join("")}</nav>
+<p>Each language also has its own page with more messages: ${VBLang.LANGS.filter((l) => l.code !== "en").map((l) => `<a href="/payment-reminder-message-${l.name.toLowerCase()}">${esc(l.name)}</a>`).join(", ")}.</p>
 ${VBLang.LANGS.map((l) => `<h2 id="msg-${l.code}">Payment reminder message in ${esc(l.name)}${l.code === "en" ? "" : ` (${esc(l.native)})`}</h2>
 <h3>Gentle</h3>${sample(l.code, "gentle", "Ravi", "Sri Lakshmi Stores", 1500)}
 <h3>Overdue</h3>${sample(l.code, "firm", "Ravi", "Sri Lakshmi Stores", 1500, 3)}`).join("\n")}
@@ -314,6 +316,7 @@ function sample(lang, tone, name, shop, amt, days = 2) {
 function bizLinks() {
   return PAGES.filter((x) => x.group === "business").map((x) => `<a href="/${x.slug}">${esc(x.short.toLowerCase())}</a>`).join(", ");
 }
+PAGES.push(...require("./guides-more")({ sample, bizLinks, esc, VBLang, Ledger }));
 const fillPlan = (s, p) => String(s).replace(/\{(\w+)\}/g, (m, k) => (p[k] !== undefined ? p[k] : m));
 
 const CSS = `.g-doc{max-width:760px}.g-doc h2{font-size:22px;margin:30px 0 10px}.g-doc h3{font-size:16px;margin:18px 0 6px}
@@ -322,32 +325,49 @@ const CSS = `.g-doc{max-width:760px}.g-doc h2{font-size:22px;margin:30px 0 10px}
 .g-table{width:100%;border-collapse:collapse;font-size:14.5px;margin:8px 0}.g-table th,.g-table td{border-bottom:1px solid var(--line);padding:9px 6px;text-align:left;vertical-align:top}
 .g-toc{display:flex;flex-wrap:wrap;gap:6px 14px;margin:12px 0}.g-faq dt{font-weight:600;margin-top:14px}.g-faq dd{margin:4px 0 0}
 .g-more{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;padding:0;list-style:none}.g-more a{display:block;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);text-decoration:none}
-.g-crumb{font-size:13.5px;color:var(--muted)}.g-crumb a{color:var(--muted)}`;
+.g-crumb{font-size:13.5px;color:var(--muted)}.g-crumb a{color:var(--muted)}
+.g-share{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:22px 0 4px;font-size:14px}.g-share span{color:var(--muted);margin-right:4px}.g-share a{padding:6px 12px;border:1px solid var(--line);border-radius:999px;text-decoration:none;background:var(--surface)}`;
 
 function render(pg, base) {
   const p = plan();
   const url = base + "/" + pg.slug;
   const title = fillPlan(pg.title, p), desc = fillPlan(pg.desc, p);
   const faq = pg.faq.map(([q, a]) => [fillPlan(q, p), fillPlan(a, p)]);
-  const crumbs = [{ name: "VasulBook", url: base + "/" }, { name: pg.group === "business" ? "Businesses" : "Guides", url: base + "/guides" }, { name: pg.short, url }];
+  const groupName = pg.group === "business" ? "Businesses" : "Guides";
+  const crumbs = [{ name: "VasulBook", url: base + "/" }, { name: groupName, url: base + "/guides" }, { name: pg.short, url }];
   const jsonld = [
-    { "@context": "https://schema.org", "@type": "WebPage", name: title, description: desc, url, inLanguage: "en", dateModified: UPDATED,
+    { "@context": "https://schema.org", "@type": "WebPage", name: title, description: desc, url, inLanguage: pg.lang || "en", dateModified: UPDATED,
       isPartOf: { "@type": "WebSite", name: "VasulBook", url: base + "/" } },
     { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: crumbs.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c.name, item: c.url })) },
     { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
   ];
-  const related = PAGES.filter((x) => x !== pg).map((x) => `<li><a href="/${x.slug}">${esc(x.short)}</a></li>`).join("");
-  return shell({ title, desc, url, base, jsonld, body: `
-<p class="g-crumb"><a href="/">VasulBook</a> › <a href="/guides">${pg.group === "business" ? "Businesses" : "Guides"}</a> › ${esc(pg.short)}</p>
+  const others = PAGES.filter((x) => x !== pg);
+  const related = [...others.filter((x) => x.group === pg.group), ...others.filter((x) => x.group !== pg.group)].slice(0, 12)
+    .map((x) => `<li><a href="/${x.slug}">${esc(x.short)}</a></li>`).join("") + `<li><a href="/guides">All guides →</a></li>`;
+  return shell({ title, desc, url, base, jsonld, lang: pg.lang, body: `
+<p class="g-crumb"><a href="/">VasulBook</a> › <a href="/guides">${groupName}</a> › ${esc(pg.short)}</p>
 <h1>${esc(pg.h1)}</h1>
 <p class="g-lede">${esc(pg.lede)}</p>
 ${cta(p)}
 ${pg.body(p)}
+${share(url, title)}
 <h2>Questions</h2>
 <dl class="g-faq">${faq.map(([q, a]) => `<dt>${esc(q)}</dt><dd>${esc(a)}</dd>`).join("")}</dl>
 ${cta(p)}
 <h2>More from VasulBook</h2>
 <ul class="g-more">${related}</ul>` });
+}
+
+function share(url, title) {
+  const u = encodeURIComponent(url), t = encodeURIComponent(title);
+  const links = [
+    ["WhatsApp", `https://wa.me/?text=${t}%20${u}`],
+    ["Facebook", `https://www.facebook.com/sharer/sharer.php?u=${u}`],
+    ["X", `https://twitter.com/intent/tweet?text=${t}&url=${u}`],
+    ["LinkedIn", `https://www.linkedin.com/sharing/share-offsite/?url=${u}`],
+    ["Telegram", `https://t.me/share/url?url=${u}&text=${t}`],
+  ];
+  return `<p class="g-share"><span>Share this guide:</span>${links.map(([n, h]) => `<a href="${h}" target="_blank" rel="noopener nofollow">${n}</a>`).join("")}</p>`;
 }
 
 function cta(p) {
@@ -366,12 +386,13 @@ function hub(base) {
 <p class="g-lede">Practical guides for every business that gives credit, and how VasulBook helps.</p>
 <h2>By business</h2><ul class="g-more">${list("business")}</ul>
 <h2>Guides</h2><ul class="g-more">${list("guide")}</ul>
+<h2>Reminder messages by language</h2><ul class="g-more">${list("language")}</ul>
 ${cta(plan())}` });
 }
 
-function shell({ title, desc, url, base, jsonld, body }) {
+function shell({ title, desc, url, base, jsonld, body, lang = "en" }) {
   return `<!doctype html>
-<html lang="en">
+<html lang="${lang}">
 <head>
 <script src="/gtm.js"></script>
 <meta charset="utf-8">
@@ -388,7 +409,13 @@ ${process.env.GOOGLE_SITE_VERIFICATION ? `<meta name="google-site-verification" 
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:image" content="${base}/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="VasulBook: udhaar khata app with WhatsApp payment reminders">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="${esc(title)}">
+<meta name="twitter:description" content="${esc(desc)}">
+<meta name="twitter:image" content="${base}/og-image.png">
 <meta name="theme-color" content="#2445B5">
 <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
@@ -408,6 +435,9 @@ ${body}
 </div></main>
 <footer class="l-foot"><div class="l-wrap">
   <nav class="lg-links" aria-label="Guides"><a href="/">Home</a><a href="/guides">Guides</a><a href="/udhaar-khata-app">Udhaar khata app</a><a href="/payment-reminder-message">Reminder messages</a><a href="/contact">Contact Us</a><a href="/privacy">Privacy Policy</a><a href="/terms">Terms</a></nav>
+  <nav class="lg-links" aria-label="Our websites"><span class="muted">Our websites:</span>
+      ${sites.footerLinks()}
+  </nav>
   <p class="small muted l-copy">© ${new Date().getFullYear()} VasulBook. All rights reserved.</p>
 </div></footer>
 <script src="/track.js"></script>
