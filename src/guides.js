@@ -438,6 +438,9 @@ ${body}
   <nav class="lg-links" aria-label="Our websites"><span class="muted">Our websites:</span>
       ${sites.footerLinks()}
   </nav>
+  <nav class="lg-links" aria-label="NEET Series"><span class="muted">For NEET teachers &amp; YouTubers:</span>
+      <a href="https://partners.neetseries.in/?utm_source=vasulbook&amp;utm_medium=footer" target="_blank" rel="noopener">Start your own NEET test series → NEET Series</a>
+  </nav>
   <p class="small muted l-copy">© ${new Date().getFullYear()} VasulBook. All rights reserved.</p>
 </div></footer>
 <script src="/track.js"></script>
