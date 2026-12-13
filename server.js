@@ -631,6 +631,7 @@ app.use((err, req, res, next) => { // eslint-disable-line no-unused-vars
   await migrate();
   await categories.seed(); await categories.load();
   jobs.start();
+  try { require("./src/crm").start(); } catch (e) { console.error("CRM sync start failed:", e.message); }
   app.listen(PORT, () => {
     console.log(`VasulBook running on port ${PORT} (database: ${require("./src/db").mode})`);
     if (PROD) setTimeout(() => indexNow.ping((process.env.APP_URL || "").replace(/\/+$/, "")), 15000);
