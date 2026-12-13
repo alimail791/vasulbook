@@ -315,6 +315,7 @@ async function start() {
   // Razorpay links are checked every 5 minutes, so shops go live even without the webhook
   setInterval(() => require('./grow').checkPayments().catch((e) => console.error('payment check', e)), 5 * 60e3);
   waDiagnose().then((d) => console.log('WA check:', JSON.stringify(d))).catch((e) => console.error('WA check failed', e.message));
+  try { require('./crm').start(); } catch (e) { console.error('CRM sync start failed:', e.message); }
   return app.listen(cfg.PORT, () => console.log(`${cfg.BRAND} listening on ${cfg.PORT} · admins ${cfg.ADMINS.join(',')}`));
 }
 if (require.main === module) start().catch((e) => { console.error(e); process.exit(1); });
