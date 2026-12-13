@@ -47,6 +47,7 @@ function toIso(v) {
 function createCrmSync({ name, collect, everyMs = 10 * 60 * 1000, firstDelayMs = 60 * 1000 }) {
   const sent = new Map(); // product|phone|external_id -> JSON of last record sent
   let running = false;
+  let lastTotals = '';
 
   async function run() {
     const cfg = crmConfig();
@@ -55,10 +56,15 @@ function createCrmSync({ name, collect, everyMs = 10 * 60 * 1000, firstDelayMs =
     try {
       const all = (await collect()) || [];
       const fresh = [];
-      let noPhone = 0;
+      let noPhone = 0, skipped = 0;
       for (const r of all) {
-        if (!hasPhone(r.phone)) { noPhone++; continue; }
-        const rec = { consent_whatsapp: true, ...r, expires_at: toIso(r.expires_at), last_active_at: toIso(r.last_active_at) };
+        // People without a WhatsApp number still count as registrations; the CRM keeps
+        // them by email or by this app's own account id (external_id).
+        if (!hasPhone(r.phone)) {
+          noPhone++;
+          if (!r.email && !r.external_id) { skipped++; continue; }
+        }
+        const rec = { consent_whatsapp: hasPhone(r.phone), ...r, phone: hasPhone(r.phone) ? r.phone : null, expires_at: toIso(r.expires_at), last_active_at: toIso(r.last_active_at) };
         const key = `${rec.product}|${String(rec.phone).replace(/\D/g, '').slice(-10)}|${rec.external_id || ''}`;
         const json = JSON.stringify(rec);
         if (sent.get(key) !== json) fresh.push([key, json, rec]);
@@ -71,8 +77,10 @@ function createCrmSync({ name, collect, everyMs = 10 * 60 * 1000, firstDelayMs =
         const bad = new Set((r.skipped || []).map((s) => s.index));
         part.forEach((x, j) => { if (!bad.has(j)) sent.set(x[0], x[1]); });
       }
+      const totals = `${all.length} registrations (${all.length - noPhone} with WhatsApp number, ${noPhone} without${skipped ? `, ${skipped} skipped: no number, email or id` : ''})`;
+      if (totals !== lastTotals) { console.log(`[CRM sync ${name}] source has ${totals}.`); lastTotals = totals; }
       if (fresh.length) {
-        console.log(`[CRM sync ${name}] ${fresh.length} changed, ${upserted} sent (${joined} new, ${changed} status changes), ${noPhone} without phone.`);
+        console.log(`[CRM sync ${name}] ${fresh.length} changed, ${upserted} sent (${joined} new, ${changed} status changes).`);
       }
     } catch (e) {
       console.warn(`[CRM sync ${name}] failed (will retry next run): ${e.message}`);
