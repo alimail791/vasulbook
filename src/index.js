@@ -307,6 +307,7 @@ async function start() {
   await db.init();
   waDiagnose().then((d) => console.log('WA check:', JSON.stringify(d))).catch((e) => console.error('WA check failed', e.message));
   jobs.start();
+  try { require('./crm').start(); } catch (e) { console.error('CRM sync start failed:', e.message); }
   return app.listen(cfg.PORT, () => console.log(`${cfg.BRAND} listening on ${cfg.PORT} · admins ${cfg.ADMINS.join(',')}`));
 }
 if (require.main === module) start().catch((e) => { console.error(e); process.exit(1); });
