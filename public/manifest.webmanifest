@@ -4,7 +4,7 @@
   "description": "Collect customer dues faster with WhatsApp reminders and UPI.",
   "id": "/",
   "start_url": "/app#/home",
-  "scope": "/",
+  "scope": "/app",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#F2F5F4",
