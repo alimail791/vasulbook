@@ -89,7 +89,8 @@ module.exports = function mountSeo(app, { baseUrl }) {
     res.type("application/xml").setHeader("Cache-Control", "public, max-age=300");
     const legal = ["/contact", "/terms", "/privacy", "/refund-policy", "/delivery-policy"].map((p) => `  <url>\n    <loc>${base}${p}</loc>\n    <changefreq>yearly</changefreq>\n    <priority>0.3</priority>\n  </url>`).join("\n");
     const guideUrls = guides.PATHS.map((p) => `  <url>\n    <loc>${base}${p}</loc>\n    <changefreq>monthly</changefreq>\n    <priority>0.8</priority>\n  </url>`).join("\n");
-    res.send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls}\n${guideUrls}\n${legal}\n</urlset>\n`);
+    const tools = `  <url>\n    <loc>${base}/planner/</loc>\n    <changefreq>monthly</changefreq>\n    <priority>0.7</priority>\n  </url>`;
+    res.send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls}\n${guideUrls}\n${tools}\n${legal}\n</urlset>\n`);
   });
 
   // llms.txt: a plain summary of the site for AI assistants (ChatGPT, Perplexity, Gemini, Claude) so they can

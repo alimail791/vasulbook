@@ -606,6 +606,14 @@ require("./src/traffic")(app, { limit, secret: SECRET, PROD });
 require("./src/botapi")(app, { wrap, bad });
 require("./src/partnerapi")(app, { wrap, bad, setSession, secret: SECRET, appUrl, newReferralCode }); // ClassCoach / TestMandi link
 require("./src/pay")(app, { auth, wrap, bad, baseUrl: (req) => appUrl(req).replace(/\/+$/, "") });
+// Free daily planner for everyone (no login; data stays in the visitor's browser). Brings general visitors to VasulBook.
+// Express matches /planner and /planner/ alike, so the trailing slash is checked by hand (the page's service worker needs it).
+app.get("/planner", (req, res) => {
+  const q = req.originalUrl.indexOf("?");
+  if (!req.originalUrl.split("?")[0].endsWith("/")) return res.redirect(301, "/planner/" + (q >= 0 ? req.originalUrl.slice(q) : ""));
+  res.setHeader("Cache-Control", "no-cache");
+  res.sendFile(path.join(__dirname, "public", "planner", "index.html"));
+});
 app.get("/admin", (req, res) => { res.setHeader("Cache-Control", "no-cache"); res.setHeader("X-Robots-Tag", "noindex, nofollow"); res.sendFile(path.join(__dirname, "public", "admin.html")); });
 app.get(["/app", "/app/*"], (req, res) => { res.setHeader("Cache-Control", "no-cache"); res.setHeader("X-Robots-Tag", "noindex"); res.sendFile(path.join(__dirname, "public", "index.html")); });
 app.use(express.static(path.join(__dirname, "public"), {

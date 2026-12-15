@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<script src="/gtm.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free Daily Planner &amp; To-Do List App – VasulBook</title>
+<meta name="description" content="Free daily planner and to-do list that works on any phone. Add today's tasks, tick them off, track water and keep notes. No sign-up, add it to your Home screen like an app.">
+<link rel="canonical" href="https://vasulbook.com/planner/">
+<meta property="og:title" content="Free Daily Planner & To-Do List – VasulBook">
+<meta property="og:description" content="Plan your day, tick off tasks, track water and keep notes. Free, no sign-up, works offline on your phone.">
+<meta property="og:url" content="https://vasulbook.com/planner/">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://vasulbook.com/og-image.png">
+<meta name="theme-color" content="#00a86b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="My Day">
+<link rel="manifest" href="/planner/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="/planner/planner.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div>
+      <h1 id="day">Today</h1>
+      <p id="sub">Your free daily planner</p>
+    </div>
+    <span class="count" id="count">Nothing planned</span>
+  </div>
+  <div class="wrap"><div class="bar" aria-hidden="true"><i id="fill"></i></div></div>
+</header>
+
+<main class="wrap grid">
+  <section class="panel" aria-labelledby="th">
+    <h2 id="th">To do today</h2>
+    <form class="add" id="tf"><input id="ti" placeholder="Add a task, e.g. Pay electricity bill" maxlength="200" aria-label="New task" autocomplete="off"><button aria-label="Add task">+</button></form>
+    <ul id="tl"><li class="empty">No tasks yet. Add the first thing you want to get done today.</li></ul>
+    <p class="note">Unfinished tasks move to tomorrow. Ticked ones clear at the start of a new day.</p>
+  </section>
+
+  <div class="side">
+    <section class="water" aria-labelledby="wh">
+      <h2 id="wh">Water</h2>
+      <div class="wn"><span id="wc">0</span> <small>of 8 glasses</small></div>
+      <div class="glasses" id="gl" aria-hidden="true"></div>
+      <div class="wb"><button class="main" id="wplus">+ Glass</button><button id="wminus" aria-label="Undo one glass">Undo</button></div>
+    </section>
+
+    <section class="notes" aria-labelledby="nh">
+      <h2 id="nh">Notes &amp; ideas</h2>
+      <form class="add" id="nf"><input id="ni" placeholder="An idea, a link, a shopping list…" maxlength="500" aria-label="New note" autocomplete="off"><button aria-label="Add note">+</button></form>
+      <ul id="nl"><li class="empty">Ideas, links and lists for later go here.</li></ul>
+    </section>
+  </div>
+</main>
+
+<section class="how" aria-labelledby="hh">
+  <div class="wrap">
+    <h2 id="hh">Keep it on your phone</h2>
+    <button class="install" id="install" hidden>Install the planner</button>
+    <div class="steps">
+      <div><b>Android (Chrome)</b><p>Tap the ⋮ menu, then Add to Home screen or Install app. It opens like an app, even offline.</p></div>
+      <div><b>iPhone (Safari)</b><p>Tap the Share button, then Add to Home Screen.</p></div>
+      <div><b>Your data stays with you</b><p>Tasks and notes are saved on this phone only. No sign-up, nothing sent to us. Clearing browser data erases them.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="promo" aria-labelledby="ph">
+  <div class="wrap">
+    <h2 id="ph">Run a shop or business?</h2>
+    <p>Keep customer dues and udhaar in VasulBook, and send WhatsApp payment reminders with a UPI link. 3 months free.</p>
+    <a class="cta" href="/?utm_source=planner&amp;utm_medium=web&amp;utm_campaign=planner_cta">Try VasulBook free</a>
+  </div>
+</section>
+
+<footer class="foot wrap">
+  <a href="/">VasulBook</a> · <a href="/guides">Guides</a> · <a href="/privacy">Privacy</a> · <a href="/contact">Contact</a>
+</footer>
+
+<script src="/planner/planner.js"></script>
+</body>
+</html>

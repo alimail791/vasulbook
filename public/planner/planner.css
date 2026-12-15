@@ -1,0 +1,66 @@
+/* Free daily planner (/planner): to-do for today, water counter, notes. Data stays in the browser. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0b1510,#eef7f2);--soft:light-dark(#4a5a52,#a9bdb3);--g:#00a86b;--gd:light-dark(#007a4e,#3fd49a);--pink:light-dark(#ffd6e0,#3a2229);--onp:light-dark(#4a1422,#ffd6e0);--line:light-dark(#e3e8e5,#1c3328);--card:light-dark(#f4f7f5,#0a2118)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2{margin:0;line-height:1.05}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gd);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.top{background:var(--g);color:#fff;padding:22px 0 26px}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px}
+.top h1{font-size:clamp(32px,7vw,52px);font-weight:800}
+.top p{margin:6px 0 0;font-size:17px;opacity:.95}
+.count{font-size:17px;font-weight:700;background:#fff;color:#00563a;border-radius:999px;padding:8px 16px}
+.bar{height:10px;background:rgba(255,255,255,.35);border-radius:9px;margin-top:16px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:#fff;border-radius:9px;transition:width .3s}
+
+.grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;padding:20px 16px 8px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel h2,.side h2{font-size:22px;font-weight:800;margin-bottom:12px}
+.add{display:flex;gap:8px;margin-bottom:12px}
+.add input{flex:1;font-size:16px;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:var(--bg);min-height:48px}
+.add button{min-width:48px;min-height:48px;border:0;border-radius:12px;background:var(--g);color:#fff;font-size:24px;font-weight:700}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.tick{flex:none;width:44px;height:44px;border:0;background:none;display:grid;place-items:center;padding:0}
+.tick span{width:26px;height:26px;border-radius:50%;border:2.5px solid var(--soft);display:grid;place-items:center;color:#fff;font-size:15px;font-weight:800}
+li.done .tick span{background:var(--g);border-color:var(--g)}
+.txt{flex:1;overflow-wrap:anywhere}
+li.done .txt{color:var(--soft);text-decoration:line-through}
+.txt a{color:var(--gd)}
+.old{font-size:13px;color:var(--onp);background:var(--pink);border-radius:6px;padding:1px 6px;margin-left:6px;white-space:nowrap}
+.del{flex:none;width:44px;height:44px;border:0;background:none;color:var(--soft);font-size:22px;border-radius:10px}
+.del:hover{background:var(--card)}
+.empty{color:var(--soft);padding:14px 0}
+.note{font-size:13px;color:var(--soft);margin:10px 0 0}
+
+.side{display:grid;gap:20px;align-content:start}
+.water{background:var(--pink);color:var(--onp);border-radius:18px;padding:18px}
+.water h2{color:var(--onp)}
+.wn{font-size:44px;font-weight:800;line-height:1}
+.wn small{font-size:17px;font-weight:500}
+.glasses{display:flex;gap:6px;margin:14px 0}
+.glasses i{flex:1;height:34px;border-radius:6px 6px 10px 10px;border:2px solid var(--onp);opacity:.5}
+.glasses i.on{background:var(--onp);opacity:1}
+.wb{display:flex;gap:8px}
+.wb button{min-height:44px;border-radius:999px;border:2px solid var(--onp);background:none;color:var(--onp);font-weight:700;padding:0 18px}
+.wb button.main{background:var(--onp);color:var(--pink)}
+.notes{background:var(--card);border-radius:18px;padding:18px}
+
+.how{background:var(--ink);color:var(--bg);margin-top:24px;padding:24px 0 32px}
+.how h2{font-size:24px;font-weight:800;margin-bottom:14px}
+.install{min-height:48px;border:0;border-radius:999px;background:var(--g);color:#fff;font-weight:700;padding:0 22px;margin-bottom:16px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+.steps div{border:2px solid color-mix(in srgb,var(--bg) 35%,transparent);border-radius:14px;padding:14px 16px}
+.steps b{display:block;font-size:17px;margin-bottom:4px}
+.steps p{margin:0;font-size:15px;opacity:.9}
+
+.promo{background:var(--pink);color:var(--onp);padding:24px 0}
+.promo h2{font-size:24px;font-weight:800;margin-bottom:8px}
+.promo p{margin:0 0 14px;max-width:62ch}
+.cta{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:999px;background:var(--onp);color:var(--pink);font-weight:700;text-decoration:none}
+.foot{padding:18px 16px 28px;font-size:14px;color:var(--soft)}
+.foot a{color:inherit}
