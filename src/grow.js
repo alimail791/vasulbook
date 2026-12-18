@@ -286,7 +286,7 @@ ${locs.length ? `<label>${t('…or pick your area')}<br><select name="area" styl
 <input name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
 <button class="btn" style="border:0;font-size:16px;cursor:pointer">${t('Continue on WhatsApp →')}</button></form>
 <p class="mt">${t('The last step happens on WhatsApp, so we know the number is yours. Your free trial starts at once – no payment needed.')}</p>
-<p style="font-size:14px;margin-top:10px"><b>${t('Prices after the free trial')}</b><br>${t('1 Day')} ₹${P.day.price} · ${t('7 Days')} ₹${P.week.price} · ${t('Monthly')} ₹${P.month.price} · ${t('Premium')} ₹${P.premium.price} (5 km, ${t('featured')})</p></div></div>
+<p style="font-size:14px;margin-top:10px"><b>${t('Prices after the free trial')}</b><br>${t('1 Day')} ₹${P.day.price} · ${t('7 Days')} ₹${P.week.price} · ${t('Monthly')} ₹${P.month.price} · ${t('Premium')} ₹${P.premium.price} (5 km, ${t('featured')}) · ${t('Property listing')} ₹${P.property.price}</p></div></div>
 <script>function loc(){var s=document.getElementById('ls');if(!navigator.geolocation){s.textContent='Not available';return}s.textContent='…';navigator.geolocation.getCurrentPosition(function(p){document.getElementById('lat').value=p.coords.latitude.toFixed(6);document.getElementById('lng').value=p.coords.longitude.toFixed(6);s.textContent='✅ Location added'},function(){s.textContent='Please allow location, or pick your area'})}</script>`;
   res.send(web.layout(req, `Advertise your business free – ${cfg.BRAND}`, body, seoOpts(req, '/add', { og: { title: `Advertise free on ${cfg.BRAND}`, desc: `Free ${P.trial.days}-day trial for local shops, tuition centres, schools and property owners.` } })));
 });

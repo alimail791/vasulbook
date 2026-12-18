@@ -45,10 +45,13 @@ module.exports = {
   BRAND: process.env.BRAND || 'EDeal',
   // Plans (prices can also be changed from the web panel)
   PLANS: {
-    trial: { name: '15-day free trial', price: 0, days: num(process.env.TRIAL_DAYS, 15), km: 2, oneAd: true },
+    // Trial: up to 3 free ads (Dec 2026, was 1) within the trial days
+    trial: { name: '15-day free trial', price: 0, days: num(process.env.TRIAL_DAYS, 15), km: 2, oneAd: true, maxAds: num(process.env.TRIAL_ADS, 3) },
     day: { name: '1 Day', price: num(process.env.PRICE_DAY, 30), days: 1, km: 2, oneAd: true },
     week: { name: '7 Days', price: num(process.env.PRICE_WEEK, 100), days: 7, km: 2, oneAd: true },
     month: { name: 'Monthly', price: num(process.env.PRICE_MONTH, 299), days: 30, km: 2 },
+    // Property listing (Dec 2026): 1 rent / sale listing for 30 days
+    property: { name: 'Property listing', price: num(process.env.PRICE_PROPERTY, 199), days: 30, km: 2, oneAd: true },
     premium: { name: 'Premium', price: num(process.env.PRICE_PREMIUM, 499), days: 30, km: 5, featured: true },
   },
   AREA_SHARE: num(process.env.AREA_SHARE_PCT, 50) / 100, // area admin's share of plan payments

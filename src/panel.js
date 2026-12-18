@@ -438,12 +438,12 @@ r.post('/categories/:id', mainOnly, async (req, res) => {
 // ---------- plans (main admin)
 r.get('/plans', mainOnly, async (req, res) => {
   const P = await db.plans();
-  const rows = Object.entries(P).map(([k, p]) => `<tr><td><b>${esc(p.name)}</b>${p.featured ? ' ⭐ featured' : ''}</td><td>${k === 'trial' ? 'Free' : `<input name="${k}" type="number" min="1" value="${p.price}" style="width:110px">`}</td><td>${p.days === 30 ? '1 month' : p.days + ' day' + (p.days > 1 ? 's' : '')}${k === 'trial' ? ' · once per business' : ''}</td><td>${p.km} km</td><td>${p.oneAd ? '1 ad' : 'Unlimited'}</td></tr>`).join('');
+  const rows = Object.entries(P).map(([k, p]) => `<tr><td><b>${esc(p.name)}</b>${p.featured ? ' ⭐ featured' : ''}</td><td>${k === 'trial' ? 'Free' : `<input name="${k}" type="number" min="1" value="${p.price}" style="width:110px">`}</td><td>${p.days === 30 ? '1 month' : p.days + ' day' + (p.days > 1 ? 's' : '')}${k === 'trial' ? ' · once per business' : ''}</td><td>${p.km} km</td><td>${p.oneAd ? (p.maxAds || 1) + (p.maxAds > 1 ? ' ads' : ' ad') : 'Unlimited'}</td></tr>`).join('');
   res.send(page(req, 'Plans', `<h1>Plans &amp; pricing</h1><form method="post" action="/panel/plans"><div class="tw"><table><tr><th>Plan</th><th>Price (₹)</th><th>Runs</th><th>Reach</th><th>Ads</th></tr>${rows}</table></div><p></p><button>Save prices</button></form>
 <p class="muted">New prices apply right away in WhatsApp. Area admins get ${Math.round(cfg.AREA_SHARE * 100)}% of payments from their localities by default (change per locality).</p>`, 'Plans'));
 });
 r.post('/plans', mainOnly, async (req, res) => {
-  for (const k of ['day', 'week', 'month', 'premium']) { const n = Number(req.body[k]); if (n > 0) await db.setPrice(k, Math.round(n)); }
+  for (const k of ['day', 'week', 'property', 'month', 'premium']) { const n = Number(req.body[k]); if (n > 0) await db.setPrice(k, Math.round(n)); }
   back(res, '/panel/plans', 'Prices saved.');
 });
 

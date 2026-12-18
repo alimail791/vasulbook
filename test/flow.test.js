@@ -1,5 +1,6 @@
 // End-to-end test: simulates WhatsApp messages from admins, businesses and customers,
 // then checks the web panel. Needs a Postgres database (DATABASE_URL).
+process.env.TRIAL_ADS = process.env.TRIAL_ADS || '1'; // this flow checks the 1-ad limit; the live default is 3 free trial ads
 process.env.DATABASE_URL = process.env.DATABASE_URL || 'postgres://postgres@localhost:5433/edeal';
 process.env.PUBLIC_URL = 'https://edeal.test';
 process.env.ADMIN_PHONES = '9000000001';

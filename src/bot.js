@@ -317,12 +317,15 @@ async function customer(c, v, btn) {
 async function planMenu(c, intro) {
   const P = await db.plans(), adv = c.adv;
   const lines = [intro || '💳 *EDeal plans*'];
-  if (!adv || !adv.trial_used) lines.push(`🎁 *Free trial* – 1 ad for ${P.trial.days} days, 2 km (no payment)`);
+  if (!adv || !adv.trial_used) lines.push(`🎁 *Free trial* – ${P.trial.maxAds || 1} ads for ${P.trial.days} days, 2 km (no payment)`);
   lines.push(`⚡ *1 Day – ${rs(P.day.price)}*: 1 ad for a day, 2 km`, `📅 *7 Days – ${rs(P.week.price)}*: 1 ad for a week, 2 km`,
+    ...(!adv || adv.cat === 'Property' ? [`🏠 *Property listing – ${rs(P.property.price)}*: 1 rent / sale listing for 30 days, 2 km`] : []),
     `⭐ *Monthly – ${rs(P.month.price)}*: unlimited ads & events, 2 km`, `👑 *Premium – ${rs(P.premium.price)}/month*: unlimited ads, *5 km*, ⭐ on top + in the 9 AM message`);
   const b = [];
   if (!adv || !adv.trial_used) b.push([`🎁 ${P.trial.days}-day free trial`, 'plan:trial']);
-  b.push([`⚡ 1 Day – ${rs(P.day.price)}`, 'plan:day'], [`📅 7 Days – ${rs(P.week.price)}`, 'plan:week'], [`⭐ Monthly – ${rs(P.month.price)}`, 'plan:month'], [`👑 Premium – ${rs(P.premium.price)}`, 'plan:premium']);
+  b.push([`⚡ 1 Day – ${rs(P.day.price)}`, 'plan:day'], [`📅 7 Days – ${rs(P.week.price)}`, 'plan:week']);
+  if (!adv || adv.cat === 'Property') b.push([`🏠 Property – ${rs(P.property.price)}`, 'plan:property']);
+  b.push([`⭐ Monthly – ${rs(P.month.price)}`, 'plan:month'], [`👑 Premium – ${rs(P.premium.price)}`, 'plan:premium']);
   if (adv) b.push(['🏪 Business menu', 'menu']);
   return c.reply(lines.join('\n'), b);
 }
@@ -376,7 +379,7 @@ async function postLimit(adv) {
   if (!planActive(adv)) return 'noplan';
   if (!P[adv.plan].oneAd) return null;
   const n = (await db.one(`select count(*)::int c from ads where adv_id=$1 and status in ('pending','live','paused') and created_at >= $2`, [adv.id, new Date(new Date(adv.plan_until).getTime() - P[adv.plan].days * 864e5)])).c;
-  return n >= 1 ? 'limit' : null;
+  return n >= (P[adv.plan].maxAds || 1) ? 'limit' : null;
 }
 async function submitAd(c) {
   const d = c.sess.data.d, a = c.adv, P = await db.plans(), p = P[a.plan];
@@ -466,12 +469,12 @@ async function advertiser(c, v, btn) {
   const a = c.adv;
   if (MENU_WORDS.includes(low) || v === 'biz') return advMenu(c);
   if (v === 'plans') return planMenu(c);
-  if ((m = v.match(/^plan:(trial|day|week|month|premium)$/))) {
+  if ((m = v.match(/^plan:(trial|day|week|property|month|premium)$/))) {
     const P = await db.plans(), p = P[m[1]];
     if (m[1] === 'trial') {
       if (a.trial_used) return planMenu(c, 'You have already used your free trial. Pick a plan:');
       c.adv = await activatePlan(a, 'trial');
-      await c.say(`🎁 Free trial started! Post *1 ad* free till *${istDate(c.adv.plan_until)}*.\nI'll remind you 2 days before it ends so you can continue from ${rs(P.day.price)}.`);
+      await c.say(`🎁 Free trial started! Post *${P.trial.maxAds || 1} ads* free till *${istDate(c.adv.plan_until)}*.\nI'll remind you 2 days before it ends so you can continue from ${rs(P.day.price)}.`);
       return advMenu(c);
     }
     const pm = await pay.create(a, p);
@@ -531,7 +534,7 @@ async function advertiser(c, v, btn) {
   if ((m = v.match(/^post:(deal|event|property)$/))) {
     const lim = await postLimit(a);
     if (lim === 'noplan') return planMenu(c, '⚠️ You need an active plan to post. Pick one:');
-    if (lim === 'limit') { const P = await db.plans(); return c.reply(`Your *${P[a.plan].name}* plan covers 1 ad. Upgrade to post more:`, [[`⭐ Monthly – ${rs(P.month.price)}`, 'plan:month'], [`👑 Premium – ${rs(P.premium.price)}`, 'plan:premium'], ['🏪 Business menu', 'menu']]); }
+    if (lim === 'limit') { const P = await db.plans(); return c.reply((P[a.plan].maxAds || 1) > 1 ? `Your *${P[a.plan].name}* plan covers ${P[a.plan].maxAds} ads. Upgrade to post more:` : `Your *${P[a.plan].name}* plan covers 1 ad. Upgrade to post more:`, [[`⭐ Monthly – ${rs(P.month.price)}`, 'plan:month'], [`👑 Premium – ${rs(P.premium.price)}`, 'plan:premium'], ['🏪 Business menu', 'menu']]); }
     S.data.d = { type: m[1] };
     if (m[1] === 'property') { S.state = 'd_sub'; return c.reply('🏠 What are you listing?', PROPS.map((k) => [SUBS[k], 'dsub:' + k])); }
     if (m[1] === 'deal') return askAdCat(c, 'Which category is this offer for?');
