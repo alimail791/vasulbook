@@ -42,8 +42,8 @@ function body(key, b) {
 </ul>
 <h2>3. Free trial and subscription</h2>
 <ul>
-<li>New accounts get a free trial of ${trial} months with all features. No card or payment is needed to start.</li>
-<li>After the trial, continued use of the paid features costs <b>${price} for ${months} months</b> (prices include applicable taxes unless stated otherwise at checkout). Payment is made once, in advance, through our payment partner Razorpay, by UPI, card, net banking or wallet.</li>
+<li>New accounts get a free trial of ${trial} month${trial === 1 ? "" : "s"} with all features. No card or payment is needed to start.</li>
+<li>After the trial, continued use of the paid features costs <b>${price} for ${months} months</b>${P.monthly ? ` (or ${inr(P.monthly.priceInr)} for 1 month)` : ""} (prices include applicable taxes unless stated otherwise at checkout). Payment is made once, in advance, through our payment partner Razorpay, by UPI, card, net banking or wallet.</li>
 <li>A subscription does not renew automatically. Before your access ends we remind you by email; you choose whether to pay again.</li>
 <li>If you buy a new period before your current access ends, the new months are added after the current end date.</li>
 <li>If your trial or subscription ends, your data stays in your account and you can still view it, but adding new entries and sending reminders are paused until you subscribe.</li>
@@ -121,7 +121,7 @@ function body(key, b) {
   if (key === "refund") return `
 <p>This policy explains cancellations and refunds for the VasulBook subscription sold by ${who}.</p>
 <h2>1. Try before you pay</h2>
-<p>Every new account gets a free trial of ${trial} months with all features, and no payment is needed to start. Please use the trial to make sure VasulBook suits your business before you buy.</p>
+<p>Every new account gets a free trial of ${trial} month${trial === 1 ? "" : "s"} with all features, and no payment is needed to start. Please use the trial to make sure VasulBook suits your business before you buy.</p>
 <h2>2. Subscription</h2>
 <p>The subscription is a one-time payment of <b>${price} for ${months} months</b> of access. It does <b>not</b> renew automatically and there are no hidden or recurring charges, so there is nothing to cancel: if you do not want to continue, simply do not pay again when your access ends.</p>
 <h2>3. Refunds</h2>

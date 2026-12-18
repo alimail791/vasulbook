@@ -317,7 +317,7 @@ function bizLinks() {
   return PAGES.filter((x) => x.group === "business").map((x) => `<a href="/${x.slug}">${esc(x.short.toLowerCase())}</a>`).join(", ");
 }
 PAGES.push(...require("./guides-more")({ sample, bizLinks, esc, VBLang, Ledger }));
-const fillPlan = (s, p) => String(s).replace(/\{(\w+)\}/g, (m, k) => (p[k] !== undefined ? p[k] : m));
+const fillPlan = (s, p) => String(s).replace(/\{(\w+)\}/g, (m, k) => (p[k] !== undefined ? p[k] : m)).replace(/\b1 (free )?months\b/g, "1 $1month"); // "1 months" → "1 month" (English)
 
 const CSS = `.g-doc{max-width:760px}.g-doc h2{font-size:22px;margin:30px 0 10px}.g-doc h3{font-size:16px;margin:18px 0 6px}
 .g-lede{font-size:18px;color:var(--muted);line-height:1.55}.g-cta{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0 8px}

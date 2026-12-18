@@ -35,7 +35,7 @@
   }
   // Fill {placeholders}
   function fill(str, vars) {
-    return String(str ?? "").replace(/\{(\w+)\}/g, (m, k) => (vars && vars[k] !== undefined ? vars[k] : m));
+    return String(str ?? "").replace(/\{(\w+)\}/g, (m, k) => (vars && vars[k] !== undefined ? vars[k] : m)).replace(/\b1 (free )?months\b/g, "1 $1month"); // "1 months" → "1 month" (English)
   }
   return { LANGS, STATES, CODES, isLang, fromBrowser, fill };
 });

@@ -17,7 +17,7 @@ const inr = (n) => "₹" + Math.round(Number(n) || 0).toLocaleString("en-IN");
 const pagePath = (c) => (c === "en" ? "/" : "/" + c);
 
 // Fill {vars} into an already-escaped string, so the vars may carry markup we control.
-const fillHtml = (str, vars) => esc(str).replace(/\{(\w+)\}/g, (m, k) => (vars[k] !== undefined ? vars[k] : m));
+const fillHtml = (str, vars) => esc(str).replace(/\{(\w+)\}/g, (m, k) => (vars[k] !== undefined ? vars[k] : m)).replace(/\b1 (free )?months\b/g, "1 $1month"); // "1 months" → "1 month" (English)
 
 function render(lang, base) {
   const d = DICTS[lang], en = DICTS.en;
@@ -104,7 +104,7 @@ module.exports = function mountSeo(app, { baseUrl }) {
 
 > VasulBook (${base}) is an Indian udhaar khata / credit ledger app for any business that gives credit: kirana shops, medical shops, tuition centres, milk vendors, wholesalers, landlords, clinics and more. Owners record customer dues, send WhatsApp payment reminders with their UPI ID or a payment link in 10 Indian languages (English, Hindi, Tamil, Telugu, Kannada, Malayalam, Marathi, Bengali, Gujarati, Punjabi), see who is overdue and get a 9 pm summary. It installs as an app on Android and iPhone (PWA).
 
-Price: ${P.trialMonths} months free with every feature, then ₹${P.priceInr} for ${P.months} months. No card needed to start. Refer another business and get ${billing.REFERRAL.rewardMonths} months free.
+Price: ${P.trialMonths} month${P.trialMonths === 1 ? "" : "s"} free with every feature, then ₹${P.priceInr} for ${P.months} months, or ₹${P.monthly.priceInr} for 1 month. No card needed to start. Refer another business and get ${billing.REFERRAL.rewardMonths} months free.
 Sign up: ${base}/app#register
 Contact: info@vasulbook.com
 

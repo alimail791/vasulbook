@@ -764,6 +764,9 @@
     $("planOfferNote").textContent = p.state === "expired" ? t("offer_today") : t("offer_after", { date: fmtDay(p.accessUntil) });
     $("planBuy").textContent = p.state === "paid" ? t("renew_rzp") : t("subscribe_rzp");
     $("planBuy").hidden = !b.ready;
+    // ₹99 for 1 month, beside the yearly plan
+    $("planBuyMonthly").hidden = !b.ready || !b.monthly;
+    if (b.monthly) $("planBuyMonthly").textContent = `Or ${L.inr(b.monthly.priceInr)} for 1 month`;
     $("planTestPay").hidden = !b.testMode;
     $("planTestExpire").hidden = !b.testMode;
     if (!b.ready && !b.testMode) $("planErr").textContent = "Online payment is being set up. Please check back soon.";
@@ -787,13 +790,13 @@
     });
     return rzpLoading;
   }
-  async function buyPlan() {
-    const btn = $("planBuy"); btn.disabled = true; $("planErr").textContent = "";
+  async function buyPlan(which) {
+    const btn = which === "monthly" ? $("planBuyMonthly") : $("planBuy"); btn.disabled = true; $("planErr").textContent = "";
     try {
-      const [order] = await Promise.all([api("POST", "/api/subscription/order", {}), loadRazorpay()]);
+      const [order] = await Promise.all([api("POST", "/api/subscription/order", which === "monthly" ? { plan: "monthly" } : {}), loadRazorpay()]);
       const rzp = new window.Razorpay({
         key: order.keyId, amount: order.amount, currency: order.currency, order_id: order.orderId,
-        name: "VasulBook", description: `${order.months} months plan for ${order.shop}`,
+        name: "VasulBook", description: `${order.months} month${order.months === 1 ? "" : "s"} plan for ${order.shop}`,
         prefill: { name: order.name, email: order.email, contact: order.phone ? "+91" + order.phone : "" },
         notes: { shop: order.shop }, theme: { color: "#2445B5" },
         handler: async (resp) => {
@@ -810,7 +813,8 @@
     } catch (err) { $("planErr").textContent = err.message; }
     finally { setTimeout(() => { btn.disabled = false; }, 1500); }
   }
-  $("planBuy").addEventListener("click", buyPlan);
+  $("planBuy").addEventListener("click", () => buyPlan());
+  $("planBuyMonthly").addEventListener("click", () => buyPlan("monthly"));
   // Upgrade buttons on the dashboard: open the plan in Settings and start Razorpay checkout.
   function goUpgrade() {
     location.hash = "#/settings";

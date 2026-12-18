@@ -525,8 +525,8 @@ app.get("/api/subscription", auth, wrap(async (req, res) => {
 
 app.post("/api/subscription/order", auth, limit(10, 15 * 60e3), wrap(async (req, res) => {
   if (!billing.ready()) return bad(res, "Online payment isn't set up yet. Please try again later.", 503);
-  const order = await billing.createOrder(req.user);
-  res.json({ ...order, name: req.user.owner_name, email: req.user.email, phone: req.user.phone, shop: req.user.shop_name, months: billing.PLAN.months });
+  const order = await billing.createOrder(req.user, (req.body || {}).plan);
+  res.json({ ...order, name: req.user.owner_name, email: req.user.email, phone: req.user.phone, shop: req.user.shop_name });
 }));
 
 app.post("/api/subscription/verify", auth, wrap(async (req, res) => {

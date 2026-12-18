@@ -2,14 +2,18 @@
 const crypto = require("crypto");
 const { q } = require("./db");
 
+// Dec 2026: 1-month trial (was 3), yearly ₹999 for 12 months (was ₹1,000 for 10)
+// plus a ₹99 monthly option. PLAN.priceInr/months stay the main (yearly) plan,
+// which the landing, guides and legal pages show.
 const PLAN = {
-  trialMonths: Number(process.env.TRIAL_MONTHS || 3),
-  priceInr: Number(process.env.PLAN_PRICE_INR || 1000),
-  months: Number(process.env.PLAN_MONTHS || 10),
+  trialMonths: Number(process.env.TRIAL_MONTHS || 1),
+  priceInr: Number(process.env.PLAN_PRICE_INR || 999),
+  months: Number(process.env.PLAN_MONTHS || 12),
+  monthly: { priceInr: Number(process.env.PLAN_MONTHLY_PRICE_INR || 99), months: 1 },
 };
 // Refer & earn: the referrer gets free months for each friend who joins (confirms their email) or, if set, pays.
 const REFERRAL = {
-  rewardMonths: Number(process.env.REFERRAL_REWARD_MONTHS || 5),
+  rewardMonths: Number(process.env.REFERRAL_REWARD_MONTHS || 1), // 5 until Dec 2026
   friendBonusMonths: Number(process.env.REFERRAL_FRIEND_BONUS_MONTHS || 1),
   trigger: process.env.REFERRAL_TRIGGER === "payment" ? "payment" : "signup",
 };
@@ -56,15 +60,17 @@ function status(u) {
   };
 }
 
-async function createOrder(user) {
-  const amount = Math.round(PLAN.priceInr * 100);
+// which: "monthly" → ₹99 for 1 month; anything else → the yearly plan.
+async function createOrder(user, which) {
+  const pick = which === "monthly" ? PLAN.monthly : PLAN;
+  const amount = Math.round(pick.priceInr * 100);
   const res = await fetch(`${API}/orders`, {
     method: "POST",
     headers: { Authorization: authHeader(), "Content-Type": "application/json" },
     body: JSON.stringify({
       amount, currency: "INR",
       receipt: `vb-${user.id}-${Date.now()}`.slice(0, 40),
-      notes: { vb_user: String(user.id), plan: `${PLAN.months} months`, email: user.email },
+      notes: { vb_user: String(user.id), plan: `${pick.months} months`, email: user.email },
     }),
   });
   const body = await res.json().catch(() => ({}));
@@ -73,8 +79,8 @@ async function createOrder(user) {
     const err = new Error("Couldn't start the payment. Please try again in a minute."); err.status = 502; throw err;
   }
   await q(`INSERT INTO subscription_payments (order_id, user_id, amount, months) VALUES ($1,$2,$3,$4)`,
-    [body.id, user.id, PLAN.priceInr, PLAN.months]);
-  return { orderId: body.id, amount, currency: "INR", keyId: process.env.RAZORPAY_KEY_ID };
+    [body.id, user.id, pick.priceInr, pick.months]);
+  return { orderId: body.id, amount, currency: "INR", keyId: process.env.RAZORPAY_KEY_ID, months: pick.months };
 }
 
 const safeEq = (a, b) => {
