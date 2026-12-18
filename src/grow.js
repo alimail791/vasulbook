@@ -117,7 +117,7 @@ r.get('/add', async (req, res) => {
   const inp = 'style="width:100%;font:inherit;padding:9px;border:1px solid #cfd8d2;border-radius:8px"';
   const err = req.query.e ? `<p class="err">${esc(t({ loc: 'Please tap "Use my location" or pick your area.', name: 'Please enter your shop name.', many: 'Too many tries. Please try again later.' }[req.query.e] || 'Please check the form.'))}</p>` : '';
   const body = `<div class="box"><h1 style="font-size:21px;margin:4px 0">🏪 ${t(`Get your shop on ${cfg.BRAND}`)}</h1>
-<p class="mt" style="font-size:14px">${t(`Customers near you order on WhatsApp and on your own shop page. You add items and prices from WhatsApp. One-time setup ${rs(cfg.SETUP_FEE)}, then only ${cfg.COMM * 100}% of monthly sales.`)}</p>${err}
+<p class="mt" style="font-size:14px">${t(`Customers near you order on WhatsApp and on your own shop page. You add items and prices from WhatsApp. One-time setup ${rs(cfg.SETUP_FEE)}, then only ${cfg.COMM * 100}% of monthly sales.`)}</p>${cfg.FREE_SETUP_SHOPS > 0 && (await bot.freeSetupLeft()) > 0 ? `<p style="font-size:15px;color:#15803d"><b>🎁 Launch offer: no setup fee for our first ${cfg.FREE_SETUP_SHOPS} shops.</b></p>` : ''}${err}
 <form method="post" action="/add" style="display:flex;flex-direction:column;gap:10px">
 <label>${t('Shop name')}<br><input name="name" required maxlength="60" ${inp}></label>
 <label>${t('Shop type')}<br><select name="type" ${inp}>${types.map((x) => `<option value="${x.id}">${typeIcon(x.name)} ${esc(t(x.name))}</option>`).join('')}<option value="">🏪 ${t('Other')}</option></select></label>
@@ -166,6 +166,12 @@ async function joinFromWeb(from, name, code) {
   const s = await db.one('insert into shops(code,name,owner_phone,area,delivery,area_id,type_id,lat,lng) values($1,$2,$3,$4,$5,$6,$7,$8,$9) returning *',
     [await bot.mkCode(d.name), d.name, from, (area ? area.name : '') + (d.address ? (area ? ', ' : '') + d.address : '') || 'Local', !!d.delivery, area ? area.id : null, d.type_id || null, d.lat, d.lng]);
   await db.q('update joins set used_by=$2, used_at=now() where code=$1', [j.code, from]);
+  if (await bot.waiveSetup(s)) { // launch offer: live at once, no setup fee
+    const wmsg = `🌐 New shop from the website: *${s.name}* (+${from})${area ? ' · ' + area.name : ' · no zone nearby'} — live with no setup fee (launch offer).`;
+    await bot.notifyAdmins(wmsg);
+    if (area && area.admin_phone && !cfg.ADMINS.includes(area.admin_phone)) await bot.notify(area.admin_phone, wmsg);
+    return s;
+  }
   const p = await pay.createLink({ kind: 'setup', ref: s.id, amount: cfg.SETUP_FEE, description: `${cfg.BRAND} setup fee – ${s.name}`, phone: from, name: s.name });
   await bot.out(from, `🎉 *${s.name}* is added to ${cfg.BRAND}!\n\n1️⃣ Pay the one-time setup fee of *${rs(cfg.SETUP_FEE)}* – your shop goes live automatically.\n${pay.payText(p)}\n\n2️⃣ Add your items here: _Name | Category | Price | Stock_\ne.g. _Sugar 1kg | Sugar, Salt & Jaggery | 50 | 40_\n\n3️⃣ Set your UPI ID: _upi yourname@okaxis_\n\nAfter that you pay only *${cfg.COMM * 100}% of your monthly sales*.`, [['➕ Add items', 'additem'], ['Menu', 'menu']]);
   const msg = `🌐 New shop from the website: *${s.name}* (+${from})${area ? ' · ' + area.name : ' · no zone nearby'} — setup-fee link sent.`;

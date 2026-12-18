@@ -1,3 +1,4 @@
+process.env.FREE_SETUP_SHOPS = process.env.FREE_SETUP_SHOPS || '0'; // these tests cover the paid setup fee; test/offer.test.js covers the launch offer
 process.env.DATABASE_URL = process.env.DATABASE_URL || 'postgres://postgres@localhost:5433/bazaar';
 process.env.ADMIN_PHONES = '9003264537'; process.env.PUBLIC_URL = 'https://example.test'; process.env.ADMIN_KEY = 'k1';
 const assert = require('assert'); const db = require('../src/db'); const wa = require('../src/wa'); const bot = require('../src/bot');

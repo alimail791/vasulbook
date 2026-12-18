@@ -37,6 +37,8 @@ module.exports = {
 
   BRAND: process.env.BRAND || 'VasulBook Bazaar',
   SETUP_FEE: Number(process.env.SETUP_FEE || 2000),
+  // Launch offer (Dec 2026): no setup fee for the first N shops; 0 switches it off
+  FREE_SETUP_SHOPS: Number(process.env.FREE_SETUP_SHOPS ?? 50),
   COMM: Number(process.env.COMMISSION_PCT || 2) / 100,
   // Monthly bill: sent on the 1st, must be paid within BILL_DUE_DAYS days, else the shop is paused until it pays.
   BILL_DUE_DAYS: Number(process.env.BILL_DUE_DAYS || 7),

@@ -337,6 +337,7 @@ r.post('/shops', async (req, res) => {
   const typeId = b.type_id && await catalog.type(+b.type_id) ? +b.type_id : null;
   const s = await db.one('insert into shops(code,name,owner_phone,area,delivery,area_id,lat,lng,type_id) values($1,$2,$3,$4,$5,$6,$7,$8,$9) returning *',
     [await bot.mkCode(b.name), b.name.trim(), owner, b.area.trim(), b.delivery === '1', areaId, loc ? loc.lat : null, loc ? loc.lng : null, typeId]);
+  if (await bot.waiveSetup(s)) s.paid = true; // launch offer: no setup fee for the first shops
   await bot.ownerWelcome(s);
   if (!u.isSuper) await bot.notifyAdmins(`🏪 Area admin +${u.phone} added *${s.name}* (web panel).`);
   back(res, '/panel/shops/' + s.id, `${s.name} added. Welcome message sent to +${s.owner_phone}.`);

@@ -137,6 +137,7 @@ async function mkCode(name) {
 }
 
 async function ownerWelcome(s) {
+  if (s.paid) return; // setup fee waived: activate() already sent the "you're live" message
   await notify(s.owner_phone, `👋 Welcome to *${cfg.BRAND}*, ${s.name}!\n\nYour shop was added by the admin. To go live:\n1️⃣ Pay the one-time setup fee of *${rs(cfg.SETUP_FEE)}*\n2️⃣ Add your items & prices here on WhatsApp\n3️⃣ Set your UPI ID: _upi yourname@okaxis_\n\nAfter that you pay only *${cfg.COMM * 100}% of your monthly sales*.`,
     [['💳 Pay setup fee', 'paysetup'], ['➕ Add items', 'additem'], ['Menu', 'menu']]);
 }
@@ -151,20 +152,35 @@ It's added to your next payout.`, [['💰 My earnings', 'myearn']]);
   return rows;
 }
 
+// Launch offer: the first cfg.FREE_SETUP_SHOPS shops pay no setup fee. Waived
+// setups are recorded as ₹0 'setup' payments, which is also how they are counted.
+async function freeSetupLeft() {
+  if (!(cfg.FREE_SETUP_SHOPS > 0)) return 0;
+  const r = await db.one(`select count(*)::int n from payments where kind='setup' and status='paid' and amount=0`);
+  return Math.max(0, cfg.FREE_SETUP_SHOPS - r.n);
+}
+// Puts a new shop live with no setup fee while launch-offer places are left. Returns true if it did.
+async function waiveSetup(s) {
+  if (s.paid || !(await freeSetupLeft())) return false;
+  const p = await db.one(`insert into payments(kind,ref,amount,status,paid_at,area_id) values('setup',$1,0,'paid',now(),$2) returning *`, [s.id, s.area_id || null]);
+  return activate(s, p);
+}
+
 // Setup fee received. p = the paid payment (from Razorpay, or confirmed by the main admin).
 async function activate(s, p = null) {
   if (s.paid) return false;
   s = await db.shops.set(s.id, { paid: true, active: true, paid_at: new Date() });
   if (!p) p = await db.one(`insert into payments(kind,ref,amount,status,paid_at,area_id) values('setup',$1,$2,'paid',now(),$3) returning *`, [s.id, cfg.SETUP_FEE, s.area_id || null]);
   await db.q(`update payments set status='cancelled' where kind='setup' and ref=$1 and id<>$2 and status='created'`, [s.id, p.id]);
-  await earn(p, s);
+  const waived = Number(p.amount) === 0;
+  if (!waived) await earn(p, s); // nothing to share on a waived (₹0) setup
   // Bundle: 1 month of EDeal Premium for the shop (works once PEER_URL / PEER_KEY are set on both bots)
   const z = s.area_id ? await db.areas.get(s.area_id) : null;
   const bundle = await network.peer('/internal/bundle', { phone: s.owner_phone, name: s.name, lat: s.lat ?? (z && z.lat), lng: s.lng ?? (z && z.lng), admin_phone: z && z.admin_phone, days: 30 });
   const n = await itemCount(s.id);
-  await notify(s.owner_phone, `🎉 Payment of ${rs(cfg.SETUP_FEE)} received.\n*${s.name} is now LIVE* — customers can order from you on WhatsApp.\n\nBilling: ${cfg.COMM * 100}% of monthly sales, billed on the 1st of every month. Pay within ${cfg.BILL_DUE_DAYS} days to keep your shop live for the next month.${bundle && bundle.ok ? '\n\n🎁 Bonus: *1 month of EDeal Premium free* — post your offers for people within 5 km. EDeal will message you.' : ''}${n ? '' : '\n\n👉 Add your items to start getting orders.'}`,
+  await notify(s.owner_phone, `${waived ? `🎁 *No setup fee for you* — launch offer for our first ${cfg.FREE_SETUP_SHOPS} shops (normally ${rs(cfg.SETUP_FEE)}).` : `🎉 Payment of ${rs(p.amount)} received.`}\n*${s.name} is now LIVE* — customers can order from you on WhatsApp.\n\nBilling: ${cfg.COMM * 100}% of monthly sales, billed on the 1st of every month. Pay within ${cfg.BILL_DUE_DAYS} days to keep your shop live for the next month.${bundle && bundle.ok ? '\n\n🎁 Bonus: *1 month of EDeal Premium free* — post your offers for people within 5 km. EDeal will message you.' : ''}${n ? '' : '\n\n👉 Add your items to start getting orders.'}${waived ? '\n💳 Set your UPI ID so customers can pay you: _upi yourname@okaxis_' : ''}`,
     [['➕ Add items', 'additem'], ['Menu', 'menu']]);
-  await notifyShopAdmins(s, `💰 Setup fee ${rs(cfg.SETUP_FEE)} received from *${s.name}*. Shop is now live.`, [['🏪 Manage shops', 'list']]);
+  await notifyShopAdmins(s, waived ? `🎁 *${s.name}* is live with no setup fee (launch offer).` : `💰 Setup fee ${rs(p.amount)} received from *${s.name}*. Shop is now live.`, [['🏪 Manage shops', 'list']]);
   require('./grow').shopLive(s).catch(() => {});
   return true;
 }
@@ -348,8 +364,10 @@ async function createShop(c, ns, areaId) {
   const s = await db.one('insert into shops(code,name,owner_phone,area,delivery,area_id,type_id) values($1,$2,$3,$4,$5,$6,$7) returning *',
     [await mkCode(ns.name), ns.name, ns.owner, ns.area, ns.delivery, areaId || null, ns.type_id || null]);
   const st = s.type_id ? await catalog.type(s.type_id) : null;
-  await c.reply(`✅ *${s.name}* added (code ${s.code})\n📍 ${s.area}${a ? ' · 🗺 ' + a.name : ''}${st ? ' · 🏷 ' + st.name : ''} · 📱 +${s.owner_phone}\n${s.delivery ? '🛵 Home delivery: ON' : '🏃 Pickup only'}\n\n📩 Welcome message + ${rs(cfg.SETUP_FEE)} setup-fee request sent to the owner. Ask the owner to share the shop's 📍 location from *Settings* so nearby customers can find it.\n_If the owner has never messaged this bot, ask them to send *hi* to this number once._`,
-    [c.isSuper ? [`✅ Mark ${rs(cfg.SETUP_FEE)} received`, 'paid:' + s.id] : ['📩 Send payment link', 'plink:' + s.id], ['🏪 Manage shops', 'list'], ['Menu', 'menu']]);
+  const waived = await waiveSetup(s);
+  if (waived) s.paid = true;
+  await c.reply(`✅ *${s.name}* added (code ${s.code})\n📍 ${s.area}${a ? ' · 🗺 ' + a.name : ''}${st ? ' · 🏷 ' + st.name : ''} · 📱 +${s.owner_phone}\n${s.delivery ? '🛵 Home delivery: ON' : '🏃 Pickup only'}\n\n${waived ? '🎁 No setup fee (launch offer) — the shop is live now and the owner has been told.' : `📩 Welcome message + ${rs(cfg.SETUP_FEE)} setup-fee request sent to the owner.`} Ask the owner to share the shop's 📍 location from *Settings* so nearby customers can find it.\n_If the owner has never messaged this bot, ask them to send *hi* to this number once._`,
+    waived ? [['🏪 Manage shops', 'list'], ['Menu', 'menu']] : [c.isSuper ? [`✅ Mark ${rs(cfg.SETUP_FEE)} received`, 'paid:' + s.id] : ['📩 Send payment link', 'plink:' + s.id], ['🏪 Manage shops', 'list'], ['Menu', 'menu']]);
   if (c.isSuper && a && a.admin_phone && a.admin_phone !== c.from) await notify(a.admin_phone, `🏪 New shop added in *${a.name}*: ${s.name} (+${s.owner_phone}).`);
   else if (!c.isSuper) await notifyAdmins(`🏪 Area admin +${c.from} added *${s.name}* in ${a ? a.name : s.area}.`);
   return ownerWelcome(s);
@@ -970,4 +988,4 @@ async function handle(from, name, v, btn) {
   }
 }
 
-module.exports = { decideApp, newApplication, sendPosters, earn, billPaid, confirmPayment, refundPayment, remindBills, holdUnpaid, unpaidBills, earningsText, PREV_MONTH_KEY, MONTH_NAME, langOf, setLang, createOrder, orderPlaced, webLink, nearbyShops, handle, activate, notify, notifyAdmins, notifyShopAdmins, rs, setStatus, ownerWelcome, mkCode, newAreaAdminWelcome, sendBills, areaMoney, out };
+module.exports = { waiveSetup, freeSetupLeft, decideApp, newApplication, sendPosters, earn, billPaid, confirmPayment, refundPayment, remindBills, holdUnpaid, unpaidBills, earningsText, PREV_MONTH_KEY, MONTH_NAME, langOf, setLang, createOrder, orderPlaced, webLink, nearbyShops, handle, activate, notify, notifyAdmins, notifyShopAdmins, rs, setStatus, ownerWelcome, mkCode, newAreaAdminWelcome, sendBills, areaMoney, out };

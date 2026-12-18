@@ -1,4 +1,5 @@
 // Monthly bill cycle: bill on the 1st → due in 7 days → unpaid shop paused → live again on payment.
+process.env.FREE_SETUP_SHOPS = process.env.FREE_SETUP_SHOPS || '0'; // these tests cover the paid setup fee; test/offer.test.js covers the launch offer
 process.env.DATABASE_URL = process.env.DATABASE_URL || 'postgres://postgres@localhost:5433/bazaar';
 process.env.PUBLIC_URL = 'https://example.test';
 process.env.ADMIN_PHONES = '9003264537';
